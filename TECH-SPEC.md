@@ -115,7 +115,10 @@ D2.finance        ⊑ D0                  false
 `S` is the set of contexts to which a norm applies. For machine checking, S MUST be given in **structured form**:
 
 ```json
-{ "subject_classes": ["legal_entities"], "factors": ["establishment", "effects"] }
+{
+  "subject_classes": ["legal_entities"],
+  "factor_condition": { "any_of": ["establishment", "effects"] }
+}
 ```
 
 **Connecting factors** (closed set K):
@@ -125,17 +128,21 @@ territory, nationality, residence, establishment, place_of_performance,
 effects, consent_choice, membership, account, protocol_address
 ```
 
-**Semantics.** A context `u` satisfies `S` iff the acting or affected subject belongs to at least one listed subject class **and** at least one listed factor holds in `u`.
+**Semantics.** A context `u` satisfies `S` iff the acting or affected subject belongs to at least one listed subject class **and** `factor_condition` evaluates to true for the factors holding in `u`. A factor condition is a Boolean expression over the closed set `K`, using `any_of` (disjunction) and `all_of` (conjunction). Each operator MUST have a non-empty array of factor names or nested factor conditions; a leaf is one factor name. For example, `any_of: [territory, effects]` means either factor suffices, while `all_of: [territory, effects]` requires both.
+
+`subject_classes` retains its existing meaning: the listed classes are alternatives, and a context matches if its subject class is covered by at least one listed class in the published lattice.
+
+Factor atoms are Boolean predicates (whether a connecting factor holds); this grammar does not express mutually exclusive values such as `territory = UA` versus `territory = CA`. Such qualified predicates require a later extension and MUST be treated as opaque until then.
 
 **Subject-class lattice.** Subject classes are drawn from a published, versioned lattice with a declared subsumption order (e.g. `natural_persons ⊑ all_subjects`, `legal_entities ⊑ all_subjects`). `⊑` here is the lattice order.
 
 **Containment (sound, not complete):**
 
 ```text
-S1 ⊆ S2  ⟸  classes(S1) ⊑-covered-by classes(S2)  ∧  factors(S1) ⊆ factors(S2)
+S1 ⊆ S2  if every context satisfying S1 also satisfies S2
 ```
 
-where "covered by" means every class in S1 is `⊑` some class in S2.
+The class check uses the lattice: every class in S1 must be `⊑` some class in S2. The factor check is Boolean implication `factor_condition(S1) ⇒ factor_condition(S2)`. Because K is finite and closed, implementations can decide implication by evaluating both expressions over all `2^|K|` truth assignments. If a future taxonomy or predicate makes implication undecidable, return `Unknown` ( §3.1.4); do not approximate it as true.
 
 **Opaque predicates.** An implementation MAY accept free-form predicates for S, but a Region with an opaque S has `containment = Unknown`, which is treated as **not contained** (fail-closed, §3.1.4). Opaque S is therefore unusable as a delegated Authority or Rule region. It is allowed only for informational records.
 
@@ -164,7 +171,7 @@ R = D × S × Sc ⊆ 𝒥
 {
   "taxonomy": { "id": "dom-taxonomy", "version": 4 },
   "D":  ["D2.finance.crypto"],
-  "S":  { "subject_classes": ["legal_entities"], "factors": ["establishment"] },
+  "S":  { "subject_classes": ["legal_entities"], "factor_condition": { "any_of": ["establishment"] } },
   "Sc": [1]
 }
 ```
@@ -210,8 +217,12 @@ then remove duplicates and any element that is a strict sub-domain of another el
 
 #### 3.1.3 S and Sc
 
-- `S1 ∩ S2`: class set = pairwise meets in the lattice; factor set = `factors(S1) ∩ factors(S2)`.
+- `S1 ∩ S2`: class set = pairwise meets in the lattice; factor condition = `{ "all_of": [factor_condition(S1), factor_condition(S2)] }`. Normalize only with equivalence-preserving Boolean rewrites. If the class meet is empty, the intersection is empty. Since the current factor grammar contains only positive predicates, any well-formed factor condition is satisfiable when all its referenced factors hold.
 - `Sc1 ∩ Sc2`: set intersection.
+
+**Examples.** Let `S_A` require a legal entity and `territory`, and `S_B` require a legal entity and `effects`. A context where both factors hold satisfies both regions, so their intersection has `factor_condition: { "all_of": [ { "any_of": ["territory"] }, { "any_of": ["effects"] } ] }`; it is not empty. The intersection of `territory` and `nationality` likewise remains the conjunction of both conditions: it is satisfiable when both hold, even though the factor names differ. The current grammar does not express values such as `territory = UA`; those examples must not be encoded as bare factors.
+
+For multiple alternatives, intersecting `(territory OR effects)` with `(residence OR establishment)` yields `(territory OR effects) AND (residence OR establishment)`. A context with `territory` and `residence` satisfies this intersection; a context with only `territory` does not.
 
 #### 3.1.4 Fail-closed rule
 
@@ -812,6 +823,20 @@ Transport-agnostic. Each operation is a pure function of its request plus a Snap
                "place_of_performance","effects","consent_choice",
                "membership","account","protocol_address"]
     },
+    "factorCondition": {
+      "oneOf": [
+        { "$ref": "#/$defs/factor" },
+        {
+          "type": "object",
+          "properties": {
+            "any_of": { "type": "array", "items": { "$ref": "#/$defs/factorCondition" }, "minItems": 1 },
+            "all_of": { "type": "array", "items": { "$ref": "#/$defs/factorCondition" }, "minItems": 1 }
+          },
+          "oneOf": [ { "required": ["any_of"] }, { "required": ["all_of"] } ],
+          "additionalProperties": false
+        }
+      ]
+    },
     "region": {
       "type": "object",
       "required": ["taxonomy", "D", "S", "Sc"],
@@ -824,10 +849,10 @@ Transport-agnostic. Each operation is a pure function of its request plus a Snap
         "D": { "type": "array", "items": { "$ref": "#/$defs/domainPath" }, "uniqueItems": true },
         "S": {
           "type": "object",
-          "required": ["subject_classes", "factors"],
+          "required": ["subject_classes", "factor_condition"],
           "properties": {
             "subject_classes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-            "factors": { "type": "array", "items": { "$ref": "#/$defs/factor" }, "minItems": 1, "uniqueItems": true }
+            "factor_condition": { "$ref": "#/$defs/factorCondition" }
           },
           "additionalProperties": false
         },
@@ -1021,7 +1046,7 @@ This vector uses the case from §10 of the formal model. It is included because 
     "R_de_jure": {
       "taxonomy": { "id": "dom-taxonomy", "version": 4 },
       "D": ["D2.finance"],
-      "S": { "subject_classes": ["legal_entities"], "factors": ["establishment", "effects"] },
+      "S": { "subject_classes": ["legal_entities"], "factor_condition": { "any_of": ["establishment", "effects"] } },
       "Sc": [0, 1]
     }
   },
@@ -1030,7 +1055,7 @@ This vector uses the case from §10 of the formal model. It is included because 
     "R_r": {
       "taxonomy": { "id": "dom-taxonomy", "version": 4 },
       "D": ["D2.finance.crypto"],
-      "S": { "subject_classes": ["legal_entities"], "factors": ["establishment"] },
+      "S": { "subject_classes": ["legal_entities"], "factor_condition": { "any_of": ["establishment"] } },
       "Sc": [1]
     }
   }
@@ -1040,7 +1065,7 @@ This vector uses the case from §10 of the formal model. It is included because 
 `Competent(rule:example-017)`:
 
 - D: `D2.finance.crypto ⊑ D2.finance` ✓
-- S: classes `legal_entities ⊑ legal_entities` ✓; factors `{establishment} ⊆ {establishment, effects}` ✓
+- S: classes `legal_entities ⊑ legal_entities` ✓; `establishment ⇒ (establishment OR effects)` ✓
 - Sc: `{1} ⊆ {0,1}` ✓
 - V: assumed contained ✓
 
