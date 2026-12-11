@@ -2,6 +2,20 @@ Jurisdiction3D | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Tech Spe
 # DIA Jurisdiction3D Manifesto
 ### Version 0.1.1 — Draft
 
+## Shared vocabulary
+
+- **DIA** is the Democratic International Architecture: the architecture and protocol framework described by this repository.
+- **Jurisdiction3D** is the formal model and proposed technical specification within DIA.
+- **Subject** is the natural person represented in the model. An **Object** is an institution, agreement, protocol, organization, account, credential, or other entity related to a Subject.
+- **Relationship** records how a Subject and Object are connected, including its scope, authority source, rules, and validity.
+- **L0** names the Subject as the model's reference point; it is not a rule-source layer or jurisdiction. **D0** is the domain taxonomy branch for fundamental-rights matters. References to a protected personal domain must use these terms distinctly.
+- **Authority** is a scoped capacity supported by an identified source. A **Regulator** is an Object that exercises recognized authority; the terms are not interchangeable.
+- **Region** is a competence scope `D × S × Sc`; **Action** is the externally relevant event evaluated against that scope.
+
+The [DIA architecture](DIA.md) explains the conceptual model. The [technical specification](TECH-SPEC.md) defines the machine-readable representation and algorithms. Where this manifesto states a principle more broadly than the draft specification can encode, it is an architectural goal rather than a claim of implemented behavior.
+
+The technical draft and its machine-readable [schemas](schemas/jurisdiction3d.schema.json) and [conformance vectors](test-vectors/conformance.json) are maintained alongside these conceptual documents.
+
 > **L0❤️ defines the Subject.  
 > Jurisdiction constrains the action.  
 > DIA verifies the boundary.**
@@ -107,7 +121,7 @@ unless such authority has been explicitly established by a legitimate normative 
 
 DIA International recognizes that different kinds of rules are not interchangeable.
 
-A possible normative stack is:
+A possible layered model of rule sources and its Subject reference point is:
 
 ```text
 L5 — Application / Organization Policies
@@ -115,8 +129,10 @@ L4 — Protocol / DAO Rules
 L3 — Religious / Ethical Norms
 L2 — Contractual Obligations
 L1 — Local Jurisdiction
-L0 — Fundamental Personal Layer
+L0 — Subject / reference point
 ```
+
+L0 is the Subject reference point, not a rule-source layer. L1–L5 are normative source layers. D0 is a domain taxonomy branch and is not the same thing as L0.
 
 These layers may interact.
 
@@ -134,11 +150,9 @@ Each rule must carry its provenance, authority, scope, and applicability.
 
 ---
 
-# III. L0 — The Protected Layer
+# III. The Subject and the Protected Domain
 
-L0 represents the fundamental personal domain of the subject.
-
-It may include:
+L0 denotes the Subject as the reference point for jurisdictional relationships. It is not a rule source, jurisdiction, or competence layer. D0 in the technical domain taxonomy represents fundamental-rights subject matter that may need explicit protection. The protected personal interests described here may include:
 
 - personhood;
 - fundamental identity;
@@ -148,11 +162,11 @@ It may include:
 - deeply held values and beliefs;
 - other fundamental attributes recognized by the applicable legal and normative framework.
 
-L0 is **not a jurisdiction above the law**.
+The Subject is **not a jurisdiction above the law**.
 
-L0 does not create immunity from mandatory legal obligations.
+The Subject reference point does not create immunity from mandatory legal obligations.
 
-Instead, L0 establishes a boundary between:
+Instead, the model distinguishes:
 
 **the existence and fundamental identity of the subject**
 
@@ -162,8 +176,8 @@ and
 
 This distinction is fundamental.
 
-> **L0 is protected.  
-> Actions are jurisdictionally constrained.**
+> **The Subject is the reference point.**
+> **Actions are jurisdictionally constrained.**
 
 The purpose of jurisdiction is not to obtain unrestricted root access to the person.
 
@@ -188,7 +202,7 @@ For example:
 ```text
 Person
   │
-  ├── L0: protected personal domain
+  ├── Subject (L0 reference point)
   │
   └── Action
         │
@@ -703,7 +717,7 @@ It should make those decisions **traceable and verifiable**.
 
 The following principles form the initial invariant set of DIA International:
 
-### Invariant 1 — Local Authority
+### Invariant 1 — Applicable Local Jurisdiction
 DIA does not replace applicable local jurisdiction.
 
 ### Invariant 2 — Delegation
@@ -712,11 +726,11 @@ Delegation does not equal surrender.
 ### Invariant 3 — Non-Escalation
 Delegated authority cannot silently expand its own scope.
 
-### Invariant 4 — Protected L0
-The fundamental personal layer is not an unrestricted target of external control.
+### Invariant 4 — Protected Subject and Explicit D0 Authority
+The Subject is not an unrestricted target of external control. Authority over D0 matters must be explicit and supported by its legitimate source.
 
 ### Invariant 5 — Boundary Enforcement
-Mandatory rules may constrain legally relevant actions without requiring unrestricted control over L0.
+Mandatory rules may constrain legally relevant actions without requiring unrestricted control over the Subject. D0 identifies protected-rights subject matter; it does not grant immunity from mandatory law.
 
 ### Invariant 6 — Normative Pluralism
 Different normative systems must remain distinguishable.
@@ -750,7 +764,7 @@ The architecture can be summarized as:
           │
           ▼
          L0
-  Protected Personal Layer
+   Subject / Reference Point
           │
           │
      ┌────┴────┐

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://democratic-alliance.github.io/jurisdiction3d/test-vectors/conformance.schema.json",
+  "title": "Jurisdiction3D Conformance Fixture Schema",
+  "type": "object",
+  "required": ["format", "spec_version", "fixture_schema", "record_schema", "term_notes", "vectors"],
+  "properties": {
+    "format": { "const": "jurisdiction3d-conformance-v1" },
+    "spec_version": { "type": "string" },
+    "fixture_schema": { "type": "string" },
+    "record_schema": { "type": "string" },
+    "term_notes": { "type": "object", "additionalProperties": { "type": "string" } },
+    "vectors": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "operation", "input", "expected"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^TV-[0-9]{2}$" },
+          "operation": { "enum": ["domain_contains", "domain_intersect", "authority_validity", "applicability_intersect", "applicability_membership", "applicability_contains", "rule_competence", "resolve_pair", "resolve", "determinism", "resolve_reference_scenario"] },
+          "input": { "type": "object" },
+          "expected": { "type": "object" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

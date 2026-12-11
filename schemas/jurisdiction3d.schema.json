@@ -1,0 +1,377 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://democratic-alliance.github.io/jurisdiction3d/schemas/jurisdiction3d.schema.json",
+  "title": "Jurisdiction3D Record Schema",
+  "description": "Schemas for immutable DIA Jurisdiction3D records. L0 is the Subject reference point; D0 is a domain taxonomy root.",
+  "oneOf": [
+    { "$ref": "#/$defs/taxonomy" },
+    { "$ref": "#/$defs/subjectLattice" },
+    { "$ref": "#/$defs/subject" },
+    { "$ref": "#/$defs/object" },
+    { "$ref": "#/$defs/action" },
+    { "$ref": "#/$defs/authority" },
+    { "$ref": "#/$defs/rule" },
+    { "$ref": "#/$defs/relationship" },
+    { "$ref": "#/$defs/evidence" },
+    { "$ref": "#/$defs/decision" },
+    { "$ref": "#/$defs/challenge" },
+    { "$ref": "#/$defs/snapshot" },
+    { "$ref": "#/$defs/forumPolicy" },
+    { "$ref": "#/$defs/sigma" },
+    { "$ref": "#/$defs/resolutionReport" }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z]+:[A-Za-z0-9._:-]+$" },
+    "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "interval": {
+      "type": "object", "required": ["from", "to"],
+      "properties": {
+        "from": { "$ref": "#/$defs/timestamp" },
+        "to": { "oneOf": [{ "$ref": "#/$defs/timestamp" }, { "type": "null" }] }
+      },
+      "additionalProperties": false
+    },
+    "taxonomy": {
+      "type": "object", "required": ["taxonomy_id", "version", "nodes", "issuer", "hash"],
+      "properties": {
+        "taxonomy_id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "nodes": { "type": "array", "items": { "type": "string", "pattern": "^D[0-2](\\.[a-z0-9-]+)*$" }, "minItems": 1, "uniqueItems": true },
+        "issuer": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "subjectLattice": {
+      "type": "object", "required": ["id", "version", "classes", "subsumption", "issuer", "hash"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "classes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
+        "subsumption": {
+          "type": "array", "items": {
+            "type": "object", "required": ["subclass", "superclass"],
+            "properties": { "subclass": { "type": "string" }, "superclass": { "type": "string" } },
+            "additionalProperties": false
+          }
+        },
+        "issuer": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "factor": {
+      "enum": ["territory", "nationality", "residence", "establishment", "place_of_performance", "effects", "consent_choice", "membership", "account", "protocol_address"]
+    },
+    "factorCondition": {
+      "oneOf": [
+        { "$ref": "#/$defs/factor" },
+        {
+          "type": "object",
+          "properties": {
+            "any_of": { "type": "array", "items": { "$ref": "#/$defs/factorCondition" }, "minItems": 1 },
+            "all_of": { "type": "array", "items": { "$ref": "#/$defs/factorCondition" }, "minItems": 1 }
+          },
+          "oneOf": [{ "required": ["any_of"] }, { "required": ["all_of"] }],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "region": {
+      "type": "object", "required": ["taxonomy", "D", "S", "Sc"],
+      "properties": {
+        "taxonomy": {
+          "type": "object", "required": ["id", "version"],
+          "properties": { "id": { "type": "string", "minLength": 1 }, "version": { "type": "integer", "minimum": 1 } },
+          "additionalProperties": false
+        },
+        "D": { "type": "array", "items": { "type": "string", "pattern": "^D[0-2](\\.[a-z0-9-]+)*$" }, "uniqueItems": true },
+        "S": {
+          "type": "object", "required": ["subject_classes", "factor_condition"],
+          "properties": {
+            "subject_classes": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true },
+            "factor_condition": { "$ref": "#/$defs/factorCondition" }
+          },
+          "additionalProperties": false
+        },
+        "Sc": { "type": "array", "items": { "enum": [0, 1, 2, 3] }, "minItems": 1, "uniqueItems": true }
+      },
+      "additionalProperties": false
+    },
+    "projection": {
+      "type": "object", "required": ["d", "u", "sc"],
+      "properties": {
+        "d": { "type": "string", "pattern": "^D[0-2](\\.[a-z0-9-]+)*$" },
+        "u": {
+          "type": "object", "required": ["subject_classes", "factors_holding"],
+          "properties": {
+            "subject_classes": { "type": "array", "items": { "type": "string" }, "minItems": 1, "uniqueItems": true },
+            "factors_holding": { "type": "array", "items": { "$ref": "#/$defs/factor" }, "uniqueItems": true }
+          },
+          "additionalProperties": false
+        },
+        "sc": { "enum": [0, 1, 2, 3] }
+      },
+      "additionalProperties": false
+    },
+    "subject": {
+      "type": "object", "required": ["id", "did", "attributes"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^sub:" }] },
+        "did": { "type": "string", "pattern": "^did:[a-z0-9]+:.+$" },
+        "attributes": { "type": "object" }
+      },
+      "additionalProperties": false
+    },
+    "object": {
+      "type": "object", "required": ["id", "kind", "layer", "name"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^obj:" }] },
+        "kind": { "enum": ["State", "Court", "Contract", "Community", "Protocol", "DAO", "Organization", "Application"] },
+        "layer": { "enum": [1, 2, 3, 4, 5] },
+        "name": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object", "required": ["id", "actor", "act_type", "target", "time", "context", "projections"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^act:" }] },
+        "actor": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^sub:" }] },
+        "act_type": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "time": { "$ref": "#/$defs/timestamp" },
+        "context": { "type": "object" },
+        "projections": { "type": "array", "items": { "$ref": "#/$defs/projection" }, "minItems": 1 }
+      },
+      "additionalProperties": false
+    },
+    "power": { "enum": ["create_rule", "interpret", "supervise", "certify", "sanction", "adjudicate"] },
+    "authoritySource": { "enum": ["statute", "treaty", "delegation", "contract", "membership", "protocol_governance", "court_order"] },
+    "authority": {
+      "type": "object",
+      "required": ["id", "version", "holder", "source", "source_evidence", "parent", "R_de_jure", "R_de_facto", "powers", "limits", "V", "revocable", "status", "review_mechanism", "d0_grant", "provenance_hash"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "version": { "type": "integer", "minimum": 1 },
+        "holder": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^obj:" }] },
+        "source": { "$ref": "#/$defs/authoritySource" },
+        "source_evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "minItems": 1, "uniqueItems": true },
+        "parent": { "oneOf": [{ "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] }, { "type": "null" }] },
+        "R_de_jure": { "$ref": "#/$defs/region" },
+        "R_de_facto": { "$ref": "#/$defs/region" },
+        "powers": { "type": "array", "items": { "$ref": "#/$defs/power" }, "uniqueItems": true },
+        "limits": { "type": "array", "items": { "type": "string" } },
+        "V": { "$ref": "#/$defs/interval" },
+        "revocable": { "type": "boolean" },
+        "status": { "enum": ["recognized", "partially_recognized", "disputed", "effective_control_only"] },
+        "review_mechanism": { "type": ["string", "null"] },
+        "d0_grant": { "oneOf": [{ "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, { "type": "null" }] },
+        "provenance_hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "rule": {
+      "type": "object", "required": ["id", "version", "issuer", "R_r", "modality", "act_pattern", "mandatory", "layer", "V", "provenance_hash"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rule:" }] },
+        "version": { "type": "integer", "minimum": 1 },
+        "issuer": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "R_r": { "$ref": "#/$defs/region" },
+        "modality": { "enum": ["O", "P", "F"] },
+        "act_pattern": {
+          "type": "object", "required": ["act_type", "target"],
+          "properties": { "act_type": { "type": "string", "minLength": 1 }, "target": { "type": "string", "minLength": 1 } },
+          "additionalProperties": false
+        },
+        "condition": {
+          "type": "object", "required": ["language", "version", "expr"],
+          "properties": { "language": { "type": "string", "minLength": 1 }, "version": { "type": "string", "minLength": 1 }, "expr": {} },
+          "additionalProperties": false
+        },
+        "mandatory": { "type": "boolean" },
+        "layer": { "enum": [1, 2, 3, 4, 5] },
+        "V": { "$ref": "#/$defs/interval" },
+        "provenance_hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "relationship": {
+      "type": "object", "required": ["id", "subject", "object", "authority", "kind", "rules", "R_rel", "V", "state", "role", "collision_clause"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rel:" }] },
+        "subject": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^sub:" }] },
+        "object": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^obj:" }] },
+        "authority": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "kind": { "type": "string", "minLength": 1 },
+        "rules": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rule:" }] }, "uniqueItems": true },
+        "R_rel": { "$ref": "#/$defs/region" },
+        "V": { "$ref": "#/$defs/interval" },
+        "state": { "enum": ["proposed", "active", "suspended", "terminated", "challenged", "disputed"] },
+        "role": { "enum": ["party", "affected"] },
+        "collision_clause": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object", "required": ["id", "claim", "claim_type", "issuer", "time", "proof", "disclosure", "weight_class", "interested", "links"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] },
+        "claim": { "type": "string", "minLength": 1 },
+        "claim_type": { "enum": ["identity", "authority", "consent", "event", "rule_version", "delegation", "revocation"] },
+        "issuer": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^(obj|sub):" }] },
+        "time": { "$ref": "#/$defs/timestamp" },
+        "proof": {
+          "type": "object", "required": ["type", "data"],
+          "properties": { "type": { "enum": ["signature", "merkle_path", "zk_proof", "attestation"] }, "data": {} },
+          "additionalProperties": false
+        },
+        "disclosure": { "enum": ["full", "selective", "commitment_only"] },
+        "weight_class": { "enum": ["cryptographic", "institutional", "public_party_statement", "anonymous_attribution"] },
+        "interested": { "type": "boolean" },
+        "links": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "uniqueItems": true }
+      },
+      "additionalProperties": false
+    },
+    "conflictPair": {
+      "type": "object", "required": ["r1", "r2", "projection"],
+      "properties": {
+        "r1": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rule:" }] },
+        "r2": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rule:" }] },
+        "projection": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "decision": {
+      "type": "object", "required": ["id", "action", "applicable", "conflicts", "result", "evidence", "issuer", "procedure", "trace", "challenges", "state"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^dec:" }] },
+        "action": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^act:" }] },
+        "applicable": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rule:" }] }, "uniqueItems": true },
+        "conflicts": { "type": "array", "items": { "$ref": "#/$defs/conflictPair" } },
+        "result": { "enum": ["Resolved", "Open"] },
+        "evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "uniqueItems": true },
+        "issuer": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "procedure": { "type": "string", "minLength": 1 },
+        "trace": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^sigma:" }] },
+        "challenges": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^chal:" }] }, "uniqueItems": true },
+        "state": { "enum": ["final", "challenged"] }
+      },
+      "additionalProperties": false
+    },
+    "challenge": {
+      "type": "object", "required": ["id", "target", "ground", "filed_by", "standing", "time", "status"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^chal:" }] },
+        "target": {
+          "type": "object", "required": ["type", "id"],
+          "properties": { "type": { "enum": ["Evidence", "Authority", "Rule", "Decision"] }, "id": { "$ref": "#/$defs/id" } },
+          "additionalProperties": false
+        },
+        "ground": { "type": "string", "minLength": 1 },
+        "filed_by": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^(sub|obj):" }] },
+        "standing": { "enum": ["party", "affected", "representative"] },
+        "time": { "$ref": "#/$defs/timestamp" },
+        "status": { "enum": ["filed", "accepted", "rejected", "withdrawn", "upheld"] }
+      },
+      "additionalProperties": false
+    },
+    "snapshot": {
+      "type": "object", "required": ["snapshot_id", "as_of", "roots", "hash"],
+      "properties": {
+        "snapshot_id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^snap:" }] },
+        "as_of": { "$ref": "#/$defs/timestamp" },
+        "roots": {
+          "type": "object", "required": ["rules", "authorities", "evidence", "relationships", "taxonomy", "subject_lattice", "forum_policy"],
+          "properties": {
+            "rules": { "$ref": "#/$defs/hash" }, "authorities": { "$ref": "#/$defs/hash" },
+            "evidence": { "$ref": "#/$defs/hash" }, "relationships": { "$ref": "#/$defs/hash" },
+            "taxonomy": { "$ref": "#/$defs/hash" }, "subject_lattice": { "$ref": "#/$defs/hash" }, "forum_policy": { "$ref": "#/$defs/hash" }
+          },
+          "additionalProperties": false
+        },
+        "hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "precedence": {
+      "type": "object", "required": ["over", "under"],
+      "properties": { "over": { "type": "string", "minLength": 1 }, "under": { "type": "string", "minLength": 1 } },
+      "additionalProperties": false
+    },
+    "forumPolicy": {
+      "type": "object", "required": ["id", "version", "forum", "root_sources", "phi0", "precedence_rec", "proximity_weights", "max_chain_depth", "dispute_mechanism", "status_handling"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^policy:" }] },
+        "version": { "type": "integer", "minimum": 1 },
+        "forum": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^obj:" }] },
+        "root_sources": { "type": "array", "items": { "$ref": "#/$defs/authoritySource" }, "uniqueItems": true },
+        "phi0": { "type": "string", "minLength": 1 },
+        "precedence_rec": { "type": "array", "items": { "$ref": "#/$defs/precedence" } },
+        "proximity_weights": { "type": "object", "propertyNames": { "enum": ["territory", "nationality", "residence", "establishment", "place_of_performance", "effects", "consent_choice", "membership", "account", "protocol_address"] }, "additionalProperties": { "type": "number", "minimum": 0 } },
+        "max_chain_depth": { "type": "integer", "minimum": 1 },
+        "dispute_mechanism": { "type": ["string", "null"] },
+        "status_handling": { "enum": ["flag"] }
+      },
+      "additionalProperties": false
+    },
+    "traceInput": {
+      "type": "object", "required": ["record", "version", "hash"],
+      "properties": { "record": { "$ref": "#/$defs/id" }, "version": { "type": "integer", "minimum": 1 }, "hash": { "$ref": "#/$defs/hash" } },
+      "additionalProperties": false
+    },
+    "traceEntry": {
+      "type": "object", "required": ["n", "projection", "step", "inputs", "outcome", "reason", "evidence", "flags"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "projection": { "type": "integer", "minimum": 0 },
+        "step": { "enum": ["admissibility", "d0_core", "mandatory_over_voluntary", "recognised_precedence", "proximity", "specificity", "time", "voluntary_hierarchy", "composition"] },
+        "inputs": { "type": "array", "items": { "$ref": "#/$defs/traceInput" } },
+        "outcome": { "type": "string", "minLength": 1 },
+        "reason": { "type": ["string", "null"] },
+        "evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "uniqueItems": true },
+        "flags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object", "required": ["type"],
+      "properties": {
+        "type": { "enum": ["gap", "missing_review_mechanism", "unverifiable_rule_version"] },
+        "authority": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "rule": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^rule:" }] },
+        "region": { "$ref": "#/$defs/region" }
+      },
+      "additionalProperties": false
+    },
+    "sigma": {
+      "type": "object", "required": ["sigma_id", "action", "as_of", "snapshot", "policy", "entries", "findings", "result", "hash"],
+      "properties": {
+        "sigma_id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^sigma:" }] },
+        "action": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^act:" }] },
+        "as_of": { "$ref": "#/$defs/timestamp" },
+        "snapshot": { "$ref": "#/$defs/hash" },
+        "policy": { "type": "object", "required": ["id", "version"], "properties": { "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^policy:" }] }, "version": { "type": "integer", "minimum": 1 } }, "additionalProperties": false },
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/traceEntry" } },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "result": { "enum": ["Resolved", "Open"] },
+        "hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "resolutionReport": {
+      "type": "object", "required": ["result", "reason", "candidates", "projection", "route", "sigma", "snapshot"],
+      "properties": {
+        "result": { "enum": ["Resolved", "Open"] },
+        "reason": { "type": ["string", "null"] },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "projection": { "type": ["integer", "null"], "minimum": 0 },
+        "route": { "type": ["string", "null"] },
+        "sigma": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^sigma:" }] },
+        "snapshot": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -35,10 +35,10 @@ Places where this specification goes beyond the v0.2 formal model are marked **[
 
 | # | Invariant | Where enforced |
 |---|---|---|
-| 1 | Local Authority | §6.3 step 2 |
+| 1 | Applicable local jurisdiction | §6.3 step 2 |
 | 2 | Delegation ≠ surrender | §5.3 `Valid` |
 | 3 | Non-Escalation | §5.3, §3.1.4 |
-| 4 | Protected L0 | §3.1.1, §6.3 step 1 |
+| 4 | Subject reference and explicit D0 authority | §2.1, §6.3 step 1 |
 | 5 | Boundary Enforcement | §4.3 (rules apply to Actions, not Subjects) |
 | 6 | Normative Pluralism | §4.2 `layer` |
 | 7 | Provenance | §4.4, §4.5 |
@@ -70,7 +70,7 @@ Jurisdiction3D answers three independent questions about every norm:
 | When is it valid? | `V = [t0, t1)` | interval |
 
 - `λ` is the DIA stack layer: 1 Local Jurisdiction, 2 Contract, 3 Religious/Ethical, 4 Protocol/DAO, 5 Application/Organization.
-- **L0 is not a value of λ.** The Subject is not a source of norms. L0 is the reference point: every region is described relative to a Subject through axis S, and `D0` is the protected domain adjacent to the Subject.
+- **L0 is not a value of λ.** The Subject is not a source of norms. L0 is the reference point for a Relationship. `D0` is the fundamental-rights domain taxonomy root; it is not a personal layer and does not itself establish immunity from mandatory law.
 - Time is **not** an axis of 𝒥 in this version (§12, OI-7).
 
 ---
@@ -135,6 +135,8 @@ effects, consent_choice, membership, account, protocol_address
 Factor atoms are Boolean predicates (whether a connecting factor holds); this grammar does not express mutually exclusive values such as `territory = UA` versus `territory = CA`. Such qualified predicates require a later extension and MUST be treated as opaque until then.
 
 **Subject-class lattice.** Subject classes are drawn from a published, versioned lattice with a declared subsumption order (e.g. `natural_persons ⊑ all_subjects`, `legal_entities ⊑ all_subjects`). `⊑` here is the lattice order.
+
+The published lattice record is `{ id, version, classes[], subsumption[], issuer, hash }`. Each `subsumption` entry is `{ subclass, superclass }`; the relation MUST be acyclic. A Region's class names MUST resolve in the lattice version named by the Snapshot. An absent class or unresolved lattice makes containment `Unknown`.
 
 **Containment (sound, not complete):**
 
@@ -271,13 +273,13 @@ A natural person. Legal entities, accounts, wallets and credentials are **Object
 ```json
 {
   "id": "obj:…",
-  "kind": "State | Court | Regulator | Contract | Community | Protocol | DAO | Organization | Application",
+  "kind": "State | Court | Contract | Community | Protocol | DAO | Organization | Application",
   "layer": 1,
   "name": "…"
 }
 ```
 
-`layer` is λ ∈ {1..5}. An Object becomes a **Regulator** (`regulator.md`) not by `kind` alone but by holding an Authority record (§4.4).
+`layer` is λ ∈ {1..5}. **Regulator** is an authority-bearing role, not an Object kind: an Object exercises that role when it holds an Authority record (§4.4; see `regulator.md`).
 
 ### 4.3 Action
 
@@ -296,7 +298,7 @@ A natural person. Legal entities, accounts, wallets and credentials are **Object
 ```
 
 - `projections` has **at least one** element.
-- Rules act on Actions at the boundary where intention becomes externally relevant (Invariant 5). **No Rule, Authority or protocol primitive may take a Subject's L0 as its target.**
+- Rules act on Actions at the boundary where intention becomes externally relevant (Invariant 5). **No Rule, Authority or protocol primitive may take the Subject itself (the L0 reference point) as its target.**
 - The projections are produced by a *classifier*. A classifier MAY be an AI system, but its output is **Evidence** (§4.7), not a Decision. A human or Authority attests the projection set that is used in resolution. **[SD-2]**
 
 ### 4.4 Authority
@@ -799,140 +801,17 @@ Transport-agnostic. Each operation is a pure function of its request plus a Snap
 
 ---
 
-## 10. JSON Schema (reference, draft 2020-12)
+## 10. JSON Schema (draft 2020-12)
 
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://democratic-alliance.github.іо/jurisdiction3d/v/schema.json",
-  "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z]+:[A-Za-z0-9._:-]+$" },
-    "hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
-    "domainPath": { "type": "string", "pattern": "^D[0-2](\\.[a-z0-9-]+)*$" },
-    "interval": {
-      "type": "object",
-      "required": ["from"],
-      "properties": {
-        "from": { "type": "string", "format": "date-time" },
-        "to": { "type": ["string", "null"], "format": "date-time" }
-      },
-      "additionalProperties": false
-    },
-    "factor": {
-      "enum": ["territory","nationality","residence","establishment",
-               "place_of_performance","effects","consent_choice",
-               "membership","account","protocol_address"]
-    },
-    "factorCondition": {
-      "oneOf": [
-        { "$ref": "#/$defs/factor" },
-        {
-          "type": "object",
-          "properties": {
-            "any_of": { "type": "array", "items": { "$ref": "#/$defs/factorCondition" }, "minItems": 1 },
-            "all_of": { "type": "array", "items": { "$ref": "#/$defs/factorCondition" }, "minItems": 1 }
-          },
-          "oneOf": [ { "required": ["any_of"] }, { "required": ["all_of"] } ],
-          "additionalProperties": false
-        }
-      ]
-    },
-    "region": {
-      "type": "object",
-      "required": ["taxonomy", "D", "S", "Sc"],
-      "properties": {
-        "taxonomy": {
-          "type": "object",
-          "required": ["id", "version"],
-          "properties": { "id": { "type": "string" }, "version": { "type": "integer", "minimum": 1 } }
-        },
-        "D": { "type": "array", "items": { "$ref": "#/$defs/domainPath" }, "uniqueItems": true },
-        "S": {
-          "type": "object",
-          "required": ["subject_classes", "factor_condition"],
-          "properties": {
-            "subject_classes": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
-            "factor_condition": { "$ref": "#/$defs/factorCondition" }
-          },
-          "additionalProperties": false
-        },
-        "Sc": { "type": "array", "items": { "enum": [0, 1, 2, 3] }, "minItems": 1, "uniqueItems": true }
-      },
-      "additionalProperties": false
-    },
-    "power": { "enum": ["create_rule","interpret","supervise","certify","sanction","adjudicate"] },
-    "authority": {
-      "type": "object",
-      "required": ["id","version","holder","source","source_evidence","parent",
-                   "R_de_jure","R_de_facto","powers","V","status","provenance_hash"],
-      "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "version": { "type": "integer", "minimum": 1 },
-        "holder": { "$ref": "#/$defs/id" },
-        "source": { "enum": ["statute","treaty","delegation","contract","membership","protocol_governance","court_order"] },
-        "source_evidence": { "type": "array", "items": { "$ref": "#/$defs/id" } },
-        "parent": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
-        "R_de_jure": { "$ref": "#/$defs/region" },
-        "R_de_facto": { "$ref": "#/$defs/region" },
-        "powers": { "type": "array", "items": { "$ref": "#/$defs/power" }, "uniqueItems": true },
-        "V": { "$ref": "#/$defs/interval" },
-        "status": { "enum": ["recognized","partially_recognized","disputed","effective_control_only"] },
-        "review_mechanism": { "type": ["string","null"] },
-        "d0_grant": { "oneOf": [{ "$ref": "#/$defs/id" }, { "type": "null" }] },
-        "provenance_hash": { "$ref": "#/$defs/hash" }
-      }
-    },
-    "rule": {
-      "type": "object",
-      "required": ["id","version","issuer","R_r","modality","act_pattern","mandatory","layer","V","provenance_hash"],
-      "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "version": { "type": "integer", "minimum": 1 },
-        "issuer": { "$ref": "#/$defs/id" },
-        "R_r": { "$ref": "#/$defs/region" },
-        "modality": { "enum": ["O","P","F"] },
-        "act_pattern": { "type": "object" },
-        "condition": { "type": "object" },
-        "mandatory": { "type": "boolean" },
-        "layer": { "enum": [1,2,3,4,5] },
-        "V": { "$ref": "#/$defs/interval" },
-        "provenance_hash": { "$ref": "#/$defs/hash" }
-      }
-    },
-    "evidence": {
-      "type": "object",
-      "required": ["id","claim","claim_type","issuer","time","proof","disclosure","weight_class","interested"],
-      "properties": {
-        "claim_type": { "enum": ["identity","authority","consent","event","rule_version","delegation","revocation"] },
-        "disclosure": { "enum": ["full","selective","commitment_only"] },
-        "weight_class": { "enum": ["cryptographic","institutional","public_party_statement","anonymous_attribution"] },
-        "interested": { "type": "boolean" },
-        "proof": {
-          "type": "object",
-          "required": ["type"],
-          "properties": { "type": { "enum": ["signature","merkle_path","zk_proof","attestation"] } }
-        }
-      }
-    },
-    "relationship": {
-      "type": "object",
-      "required": ["id","subject","object","authority","kind","rules","R_rel","V","state","role"],
-      "properties": {
-        "state": { "enum": ["proposed","active","suspended","terminated","challenged","disputed"] },
-        "role": { "enum": ["party","affected"] }
-      }
-    }
-  }
-}
-```
+The complete, authoritative schema is [`schemas/jurisdiction3d.schema.json`](schemas/jurisdiction3d.schema.json). It defines each published record type in §2–§7, including taxonomy and subject-class lattice records, Subject, Object, Action, Authority, Rule, Relationship, Evidence, Decision, Challenge, Snapshot, ForumPolicy, the trace record (Σ), and ResolutionReport.
 
-> The `action`, `decision`, `challenge`, `snapshot`, `forum_policy` and `sigma` schemas follow the field lists in §4, §6 and §7 and are to be added in the next iteration. **[Open task T-1]**
-
----
+The schema uses the shared terms **Subject**, **Object**, **Relationship**, **Authority**, **Rule**, **Region**, **Action**, and **Decision** as defined in this specification and [DIA architecture](DIA.md). L0 is the Subject reference point; D0 is fundamental-rights domain taxonomy. Neither is an additional authority source layer.
 
 ## 11. Conformance suite
 
-An implementation is **conformant** if it produces the stated outcome for every vector below and satisfies §6.6. Vectors are given in prose-table form; machine-readable fixtures (JSON) are to be generated from this table. **[Open task T-2]**
+Machine-readable fixtures are in [`test-vectors/conformance.json`](test-vectors/conformance.json), described by [`test-vectors/conformance.schema.json`](test-vectors/conformance.schema.json). Each vector names a primitive operation, provides its input, and states the expected result or invariant. The JSON fixtures are the canonical test data; the table below is a human-readable index. Fixture inputs are concise harness cases and are not themselves published protocol records; record-shaped inputs MUST conform to the record schema in §10.
+
+An implementation is conformant if it produces the stated outcome for every vector and satisfies §6.6.
 
 ### 11.1 Region and chain tests
 
@@ -950,6 +829,13 @@ An implementation is **conformant** if it produces the stated outcome for every 
 | TV-10 | Root Authority with `D0.privacy` in D and `d0_grant = null` | `Valid = False` **[SD-1]** |
 | TV-11 | Opaque S in a delegated Authority | `Unknown` → `Valid = False`, logged (fail-closed) |
 | TV-12 | Delegation evidence only `public_party_statement` | `Valid = False` |
+| TV-13 | Region intersection with simultaneous `territory` and `effects` factors | Intersection retains both conditions using `all_of` |
+| TV-14 | `(territory OR effects) ∩ (residence OR establishment)` | `(territory OR effects) AND (residence OR establishment)` |
+| TV-15 | Context holds `territory` and `residence` for TV-14 | Member of intersection |
+| TV-16 | Context holds only `territory` for TV-14 | Not a member of intersection |
+| TV-17 | `establishment ⇒ (establishment OR effects)` | `S_inner ⊆ S_outer` |
+| TV-18 | `territory AND effects` versus `territory` | First is contained in second; reverse is false |
+| TV-19 | Context has simultaneous independent factors | Every listed factor predicate evaluates true; no exclusivity is inferred |
 
 ### 11.2 Cascade tests
 
@@ -958,7 +844,7 @@ An implementation is **conformant** if it produces the stated outcome for every 
 | TV-20 | Rule with `R_r ⊄ R(issuer)` | Excluded at step 0 (ultra vires), logged |
 | TV-21 | Mandatory L1 `F` vs voluntary L2 `P` | L1 prevails at step 2 |
 | TV-22 | L1 (UA) `P` vs L1 (X) `F`, no ≻_rec, π(UA) > π(X) | UA rule prevails at step 4 |
-| TV-23 | Same as TV-22 but π equal; equal D and S; same issuer? No | Falls through steps 5–7; if none decide → `Open` (step 8) |
+| TV-23 | Same as TV-22 but π equal; equal D and S; different issuers | Falls through steps 5–7; if none decide → `Open` (step 8) |
 | TV-24 | Same issuer, same region, v1 vs v2, both valid at t | v2 prevails (step 6); no retroactivity before v2 `from` |
 | TV-25 | `precedence_rec` contains A ≻ B and B ≻ A | `Open(reason = cyclic_precedence)` |
 | TV-26 | Rule violating Φ0 | Excluded at step 1 |
@@ -967,73 +853,47 @@ An implementation is **conformant** if it produces the stated outcome for every 
 | TV-29 | Relationship `disputed`, outcome depends on its existence, no sufficient evidence | `Open`, not assumption |
 | TV-30 | Same inputs twice | Byte-identical Σ |
 
-### 11.3 TV-40 — The reference scenario (Starshield/Starlink, October 2026)
+### 11.3 TV-40 — The reference scenario
 
-This vector uses the case from §10 of the formal model. It is included because it exercises `Open`, spillover, Gap, claims-vs-evidence and `affected` standing at once. It is a **test of the model's behaviour on a contested event**, not a finding of fact. All facts are as reported in open sources as of 18.10.2026 and may change.
-
-**Setup (abstracted).**
-
-| Element | Value |
-|---|---|
-| Action | Speed restriction on terminals in motion, territory UA |
-| Projection j1 | `(D2.communications, u{territory:UA, account, establishment:US, effects:UA}, 2)` |
-| Projection j2 | `(D1.defence, u{effects:UA}, 2)` |
-| α_provider | holder = commercial provider; `R_de_jure` covers `D2.communications` only; `source = contract` |
-| α_state | holder = state; competent in `D1.defence`; no recorded delegation to the provider |
-| Evidence about who decided | three incompatible statements from interested parties → all `public_party_statement` |
-| Evidence about which system | contested → `Relationship(UA ↔ Starshield).state = disputed` |
-| Technical change logs, contract terms | not available in the Snapshot |
-| `review_mechanism` | none known |
-| Affected Subjects | operators and civilians: `role = affected` |
-
-**Expected output.**
-
-1. j1: provider's rule is admissible (inside `R_de_jure`) → processed normally.
-2. j2: **Spillover** flagged for α_provider. α_state is competent in D1 but no Evidence of delegation to the provider with `weight_class ∈ {cryptographic, institutional}` → excluded as `insufficient_evidence`.
-3. §6.4 **[SD-4]**: `A(j2) = ∅` *because* candidates were excluded → `Open(reason = no_admissible_basis, projection = 1)`.
-4. Overall result: `Open`. `route = null` → a **finding** `missing_review_mechanism`.
-5. Findings also include `gap` for α_provider and `unverifiable_rule_version` (no version record for the change).
-6. The three public statements are written to Σ as claims. None enters a chain.
-7. Affected Subjects have `standing = affected` for a `fileChallenge`.
-8. The model records **no** conclusion on motive, legality, or who is right.
-
----
+See machine-readable vector `TV-40` for the abstracted disputed communications restriction scenario, input records, and expected `Open` outcome. It is a protocol behavior fixture, not a finding of fact.
 
 ## 12. Spec decisions and open items
 
-### 12.1 Spec decisions (proposed, require approval)
+### 12.1 Proposed decisions requiring normative approval
 
-| ID | Decision | Reason |
+| ID | Proposal | Blocking impact | Status |
+|---|---|---|---|
+| SD-1 | Root Authorities with D0 competence require `d0_grant` | P0: authority validation semantics | Proposed |
+| SD-2 | Action projections are classifier output recorded as Evidence and attested by a human/Authority | P0: action applicability and accountability | Proposed |
+| SD-3 | Rule conditions use a sandboxed deterministic expression language | P0: deterministic resolution | Proposed; language unselected |
+| SD-4 | No admissible basis after step-0 exclusions yields `Open(no_admissible_basis)` for claimed-authority actions | P0: resolver result semantics | Proposed |
+| SD-5 | `Unknown` containment is treated as not contained | P0: fail-closed delegation semantics | Proposed |
+
+### 12.2 Open issues ranked by blocking impact
+
+P0 blocks a coherent normative resolver or its conformance result. P1 blocks freezing the core model or an interoperable production profile. P2 can be deferred without changing the current core data model, provided the limitation is explicit.
+
+| Priority | ID | Open issue | Why it blocks | Required resolution |
+|---|---|---|---|---|
+| P0 | OI-6 | Pairwise cascade transitivity and order dependence | Canonical pair order gives repeatability but can make outcomes depend on identifier order when pairwise preferences cycle | Prove confluence, restrict admissible policies, or return `Open` on cycles in the induced rule-preference graph |
+| P0 | OI-8 | Formal meaning and authority of Φ0 | Step 1 can exclude rules based on an undefined protected-core predicate | Define a typed Φ0 interface, evidence requirements, and fail-closed behavior; retain policy ownership outside the protocol |
+| P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules |
+| P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change |
+| P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority |
+| P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision |
+| P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 |
+| P2 | OI-7 | Time as a fourth competence axis for retrospective cases | Current validity intervals handle time, but not time-indexed Region geometry | Keep `V` intervals for this version; collect retrospective cases and revisit for a later version |
+
+### 12.3 Implementation tasks
+
+| ID | Task | Status |
 |---|---|---|
-| SD-1 | Root Authorities with D0 competence require `d0_grant` | D0 powers must never be implicit (Invariant 4) |
-| SD-2 | Action projections come from a classifier whose output is Evidence; a human/Authority attests the set used | Keeps AI as Evidence (Invariant 12) |
-| SD-3 | `condition` in a sandboxed, deterministic expression language | Determinism and termination |
-| SD-4 | `A = ∅` from step-0 exclusions on a claimed-authority action → `Open(no_admissible_basis)` | Makes the v0.2 case result precise; prevents "nothing applies, so nothing wrong" |
-| SD-5 | `Unknown` containment is always treated as *not contained* | Fail-closed Non-Escalation |
-
-### 12.2 Open issues (carried from the formal model, §9)
-
-| ID | Issue | Status |
-|---|---|---|
-| OI-1 | Are S and Sc orthogonal? Test on a real-norm corpus; if Sc is ~functionally dependent on S, merge | Open. Schema keeps them separate, may change |
-| OI-2 | Who maintains the Dom taxonomy; cross-jurisdiction versioning | Open. This spec only requires versioned taxonomies and mappings |
-| OI-3 | Publication format and governance of weights, `≻_rec`, Φ0 | Open. ForumPolicy (§6.1) is a first proposal |
-| OI-4 | Procedure by which a forum decides recognition of an Authority | Open. The model records `status` and `Gap` only |
-| OI-5 | Is L3 (voluntary norms) a stack layer or a Relationship type? | Open |
-| OI-6 | Transitivity of the pairwise cascade; formal proof or a restricted class of admissible tables | Open. Mitigation: canonical pair order, acyclicity check, `Open` on non-transitive cases |
-| OI-7 | Time as a full axis (4D) for retrospective cases | Open |
-| OI-8 | Formalization of Φ0 without turning the model into a new sovereign | Open |
-
-### 12.3 Next tasks
-
-| ID | Task |
-|---|---|
-| T-1 | Complete the JSON Schemas for Action, Decision, Challenge, Snapshot, ForumPolicy, Σ |
-| T-2 | Generate machine-readable fixtures for TV-01…TV-40 |
-| T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) |
-| T-4 | Reference implementation of §6 with Σ output and snapshot hashing |
-| T-5 | Define at least one concrete proof suite for P1–P3 |
-| T-6 | Corpus test for OI-1 (S/Sc orthogonality) |
+| T-1 | Complete standalone JSON Schemas for all record types | Complete in `schemas/jurisdiction3d.schema.json` |
+| T-2 | Machine-readable fixtures for TV-01…TV-30 and TV-40 | Complete in `test-vectors/conformance.json` |
+| T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) | Open |
+| T-4 | Reference implementation of §6 with Σ output and snapshot hashing | Open |
+| T-5 | Define at least one concrete proof suite for P1–P3 | Open |
+| T-6 | Corpus test for OI-1 (`S`/`Sc` orthogonality) | Open |
 
 ---
 

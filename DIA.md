@@ -1,5 +1,7 @@
 [Jurisdiction3D](README.md) | DIA Stack | [DIA Regulator](regulator.md) | [Tech Spec](TECH-SPEC.md) | [Funding](FUNDING.md)
 
+Canonical vocabulary: [README shared vocabulary](README.md#shared-vocabulary). L0 denotes the Subject reference point; D0 denotes fundamental-rights domain taxonomy.
+
 # DIA. Foundational Architecture
 
 This document is organized into three top-level sections: 
@@ -67,17 +69,19 @@ The Subject remains the reference point.
 
 ---
 
-### 3. The Six Layers
+### 3. The Six Conceptual Positions
 
-DIA represents these relationships through six conceptual layers.
+DIA represents one reference point and five normative source layers. L0 is not a jurisdiction or rule-source layer.
 
-#### L0 — Subject / Fundamental Personal Layer
+#### L0 — Subject / Reference Point
 
 **The Subject.**
 
 The individual is the primary entity in the model.
 
-L0 represents:
+The Subject is the reference point for relationships with external Objects. Protected-rights subject matter is represented in the technical domain taxonomy under D0; it is not an authority layer.
+
+The Subject has:
 
 - personal identity;
 - agency;
@@ -87,7 +91,7 @@ L0 represents:
 - personal boundaries;
 - the ability to enter or terminate relationships where legally possible.
 
-L0 is not a jurisdiction.
+L0 is not a jurisdiction or source of norms.
 
 It is the **entity to which jurisdictional relationships attach**.
 
