@@ -1,0 +1,168 @@
+{
+  "profile": "DIA Regulatory Markets",
+  "version": "0.2.0-draft",
+  "status": "design-vectors-not-current-schema-conformance",
+  "vectors": [
+    {
+      "id": "RM-TV-01",
+      "operation": "scheme_validity",
+      "input": {
+        "scheme": {
+          "id": "scheme:ai-employment",
+          "version": 1,
+          "issuer": "auth:public-scheme-authority",
+          "legal_basis_evidenced": true,
+          "scope_well_formed": true,
+          "outcomes_versioned": true,
+          "procedures_defined": true,
+          "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+        },
+        "forum_recognizes_issuer": true,
+        "as_of": "2026-06-01T00:00:00Z"
+      },
+      "expected": { "result": "Usable", "reason": null }
+    },
+    {
+      "id": "RM-TV-02",
+      "operation": "scheme_validity",
+      "input": {
+        "scheme": {
+          "id": "scheme:ai-employment",
+          "version": 1,
+          "issuer": "auth:unknown-issuer",
+          "legal_basis_evidenced": true,
+          "scope_well_formed": true,
+          "outcomes_versioned": true,
+          "procedures_defined": true,
+          "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+        },
+        "forum_recognizes_issuer": false,
+        "as_of": "2026-06-01T00:00:00Z"
+      },
+      "expected": { "result": "NotUsable", "reason": "issuer_not_recognized" }
+    },
+    {
+      "id": "RM-TV-03",
+      "operation": "lpr_authorization",
+      "input": {
+        "scheme_scope": { "jurisdiction": "J1", "domains": ["D2.ai-employment"], "covered_actors": ["employer"] },
+        "license": {
+          "issuer_recognized": true,
+          "active": true,
+          "jurisdiction": "J1",
+          "domains": ["D2.ai-employment"],
+          "covered_actors": ["employer"],
+          "valid_at_time": true
+        }
+      },
+      "expected": { "authorized": true, "reason": null }
+    },
+    {
+      "id": "RM-TV-04",
+      "operation": "lpr_authorization",
+      "input": {
+        "scheme_scope": { "jurisdiction": "J1", "domains": ["D2.ai-employment"], "covered_actors": ["employer"] },
+        "license": {
+          "issuer_recognized": true,
+          "active": true,
+          "jurisdiction": "J1",
+          "domains": ["D2.ai-employment", "D2.health"],
+          "covered_actors": ["employer"],
+          "valid_at_time": true
+        }
+      },
+      "expected": { "authorized": false, "reason": "license_scope_exceeds_scheme_or_forum_scope" }
+    },
+    {
+      "id": "RM-TV-05",
+      "operation": "lpr_authorization",
+      "input": {
+        "scheme_scope": { "jurisdiction": "J1", "domains": ["D2.ai-employment"], "covered_actors": ["employer"] },
+        "license": {
+          "issuer_recognized": true,
+          "active": false,
+          "status": "suspended",
+          "jurisdiction": "J1",
+          "domains": ["D2.ai-employment"],
+          "covered_actors": ["employer"],
+          "valid_at_time": true
+        }
+      },
+      "expected": { "authorized": false, "reason": "license_not_active" }
+    },
+    {
+      "id": "RM-TV-06",
+      "operation": "procurement_eligibility",
+      "input": {
+        "scheme_requires_lpr": true,
+        "selected_lpr_license_active": false,
+        "selected_lpr_scope_matches": true,
+        "regulated_entity": "obj:employer-a"
+      },
+      "expected": { "procurement_qualifies": false, "reason": "provider_not_eligible", "public_duty_waived": false }
+    },
+    {
+      "id": "RM-TV-07",
+      "operation": "assessment_vs_decision",
+      "input": {
+        "assessment_issuer": "obj:lpr-a",
+        "assessment_type": "ai_generated_compliance_analysis",
+        "assessment_evidence_recorded": true,
+        "decision_authority": null
+      },
+      "expected": { "record_type": "Evidence", "binding_decision_issued": false, "reason": "issuer_not_authorized_decision_authority" }
+    },
+    {
+      "id": "RM-TV-08",
+      "operation": "challenge_review",
+      "input": {
+        "challenge_targets": "evidence:assessment-17",
+        "challenger_has_standing": true,
+        "original_assessor_is_review_body": true,
+        "independent_review_available": false
+      },
+      "expected": { "challenge_recorded": true, "review_result": "Open", "finding": "independent_review_missing" }
+    },
+    {
+      "id": "RM-TV-09",
+      "operation": "mutual_recognition",
+      "input": {
+        "origin_license_active": true,
+        "receiving_forum_recognizes_origin": false,
+        "receiving_forum_scope_match": true
+      },
+      "expected": { "recognized_in_receiving_forum": false, "reason": "no_receiving_forum_recognition" }
+    },
+    {
+      "id": "RM-TV-10",
+      "operation": "mutual_recognition",
+      "input": {
+        "origin_license_active": true,
+        "receiving_forum_recognizes_origin": true,
+        "receiving_forum_scope_match": false,
+        "recognition_scope": ["D2.finance"],
+        "requested_scope": ["D2.ai-employment"]
+      },
+      "expected": { "recognized_in_receiving_forum": false, "reason": "recognition_scope_mismatch" }
+    },
+    {
+      "id": "RM-TV-11",
+      "operation": "scheme_validity",
+      "input": {
+        "scheme": {
+          "id": "scheme:ai-employment",
+          "version": 2,
+          "issuer": "auth:public-scheme-authority",
+          "legal_basis_evidenced": true,
+          "scope_well_formed": true,
+          "outcomes_versioned": false,
+          "procedures_defined": true,
+          "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+        },
+        "forum_recognizes_issuer": true,
+        "as_of": "2026-06-01T00:00:00Z"
+      },
+      "expected": { "result": "Open", "reason": "outcome_version_missing", "assume_valid": false }
+    }
+  ]
+}

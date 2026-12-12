@@ -1,5 +1,5 @@
 # DIA Regulatory Markets
-### Concept and protocol specification — Draft 0.1.0
+### Concept and protocol specification — Draft 0.2.0
 
 [Jurisdiction3D](README.md) | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Tech Spec](TECH-SPEC.md)
 
@@ -52,7 +52,11 @@ One organization may hold several roles only where the scheme permits it and con
 
 ## 4. Scheme model
 
-A **Regulatory Scheme** is a versioned public framework containing at least:
+A **Regulatory Scheme** is a versioned public framework published by a Public Scheme Authority (PSA). It defines the outcomes and procedures for a regulatory market in a stated jurisdiction and policy domain. A scheme is a policy record; it is not itself a license, a service contract, an assessment, or an enforcement decision.
+
+The scheme has a stable identifier and immutable versions. A change to policy, scope, outcomes, eligibility, or procedures creates a new version with an effective time and transition rules. Earlier versions remain addressable so a reviewer can establish which requirements applied to an event.
+
+A Regulatory Scheme contains at least:
 
 - scheme identifier, issuer, legal basis, jurisdiction(s), and version;
 - policy objectives and regulated outcomes;
@@ -69,7 +73,23 @@ A **Regulatory Scheme** is a versioned public framework containing at least:
 
 The scheme may use outcome-based requirements, detailed technical rules, or a combination. The PSA must identify which elements are fixed public requirements and which implementation methods may be chosen by LPRs. Each requirement must have a traceable policy source and a version.
 
-### 4.1 Outcome definition
+### 4.1.1 Scheme validity conditions
+
+A scheme is eligible for use in a forum only when all of the following are established under that forum's policy:
+
+```text
+SchemeUsable(s, t, f) ⇔
+    issuer_is_recognized(s.issuer, f)
+  ∧ legal_basis_is_evidenced(s.legal_basis, f)
+  ∧ scope_is_well_formed(s.scope)
+  ∧ outcomes_are_versioned(s.outcomes)
+  ∧ procedures_are_defined(s.procedures)
+  ∧ t ∈ s.validity
+```
+
+This is a profile-level predicate, not a predicate currently implemented by the Jurisdiction3D resolver. A failed or unknown condition must be reported with its reason; implementations must not infer that a scheme is valid merely because it is syntactically well-formed or has a valid hash.
+
+### 4.2 Outcome definition
 
 An outcome is a public requirement against which scheme performance can be assessed. It may be quantitative (for example, a defined ceiling for a measured event rate) or qualitative (for example, a prohibition on unjustified discriminatory impact under an identified legal test).
 
@@ -239,7 +259,23 @@ A scheme claiming conformance with this draft should be able to answer and evide
 
 Failure to provide a record should be reported as a gap or unknown, not silently treated as proof of compliance or non-compliance. The competent forum determines the legal consequence.
 
-## 14. Open design decisions
+## 14. Regulatory-market test vectors
+
+The profile vectors are stored in [`test-vectors/regulatory-markets.json`](test-vectors/regulatory-markets.json). They use the same `id` / `operation` / `input` / `expected` convention as the Jurisdiction3D conformance vectors, but exercise regulatory-market rules proposed in this document. They are **design vectors**, not executable claims about the current JSON Schema or resolver. Inputs are abstract profile records; where a behavior depends on forum policy, that policy assumption is included in the vector.
+
+An implementation claiming this profile should produce the stated result and a traceable finding for each vector. An `Open` or `Unknown` result is deliberate where public authorization, scope, evidence, or policy is missing. A passing vector demonstrates only that the specified rule was applied to its input; it does not certify the quality or legitimacy of a scheme.
+
+The vectors cover:
+
+- public provenance and versioning of a scheme;
+- LPR licensing, temporal validity, and scope containment;
+- procurement from an ineligible provider;
+- separation of assessment evidence from binding decisions;
+- challenge and independent review;
+- jurisdiction-specific mutual recognition;
+- behavior when required public policy inputs are absent.
+
+## 15. Open design decisions
 
 The following require policy and technical decisions before a normative protocol profile can be issued:
 
@@ -257,7 +293,7 @@ The following require policy and technical decisions before a normative protocol
 
 Until resolved, implementations must not infer a universal answer from this draft.
 
-## 15. Relationship to existing DIA documents
+## 16. Relationship to existing DIA documents
 
 - [README.md](README.md) supplies the manifesto principles and normative vocabulary.
 - [DIA.md](DIA.md) describes the broader architecture and institutional principles.
