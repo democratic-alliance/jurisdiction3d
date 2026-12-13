@@ -66,10 +66,10 @@ Jurisdiction3D answers three independent questions about every norm:
 | Question | Symbol | Type |
 |---|---|---|
 | Where does the competence lie? | `J = (D, S, Sc)` | position in space 𝒥 |
-| What kind of source of authority is it? | `λ ∈ {1..5}` | stack layer |
+| What kind of source of authority is it? | `λ ∈ {1, 2, 4, 5}` | stack layer |
 | When is it valid? | `V = [t0, t1)` | interval |
 
-- `λ` is the DIA stack layer: 1 Local Jurisdiction, 2 Contract, 3 Religious/Ethical, 4 Protocol/DAO, 5 Application/Organization.
+- `λ` is the DIA stack layer: 1 Local Jurisdiction, 2 Contract, 4 Protocol/DAO, 5 Application/Organization. The value 3 is reserved (§13.5, OI-5): religious and ethical norms are not a stack layer but a Relationship kind (§4.6).
 - **L0 is not a value of λ.** The Subject is not a source of norms. L0 is the reference point for a Relationship. `D0` is the fundamental-rights domain taxonomy root; it is not a personal layer and does not itself establish immunity from mandatory law.
 - Time is **not** an axis of 𝒥 in this version (§12, OI-7).
 
@@ -322,7 +322,7 @@ A natural person. Legal entities, accounts, wallets and credentials are **Object
 }
 ```
 
-`layer` is λ ∈ {1..5}. **Regulator** is an authority-bearing role, not an Object kind: an Object exercises that role when it holds an Authority record (§4.4; see `regulator.md`).
+`layer` is λ ∈ {1, 2, 4, 5}; the value 3 is reserved and MUST NOT be assigned to new rules (§13.5, OI-5). **Regulator** is an authority-bearing role, not an Object kind: an Object exercises that role when it holds an Authority record (§4.4; see `regulator.md`).
 
 ### 4.3 Action
 
@@ -426,7 +426,7 @@ Competent(r) ⇔ R_r ⊆ R(issuer(r))  ∧  V(r) ⊆ V(issuer(r))
   "subject": "sub:…",
   "object": "obj:…",
   "authority": "auth:…",
-  "kind": "…",
+  "kind": "membership | contract | religious_ethical | community_standard | protocol_governance | organizational | …",
   "rules": ["rule:…"],
   "R_rel": { "…Region…" },
   "V": { "from": "…", "to": null },
@@ -437,6 +437,8 @@ Competent(r) ⇔ R_r ⊆ R(issuer(r))  ∧  V(r) ⊆ V(issuer(r))
 ```
 
 Implements the DIA chain: Subject → Object → Relationship → Scope → Source of authority → Rights/obligations → Validity conditions.
+
+- `kind`: what binds the Subject is the relationship itself. Canonical kinds include `religious_ethical` and its siblings (OI-5, §13.5): a norm of religious or ethical character is issued by an authority at λ2 or λ5 under a Relationship of the corresponding kind, which carries the consent evidence (§6.3 step 0) and the collision clause (step 7). There is no λ3.
 
 - `role = affected`: the Subject bears consequences of actions taken under the Relationship without being a party. It gives no party rights, but (i) the `effects` factor on axis S applies, and (ii) it grants standing to Challenge (§4.9).
 - `state = disputed`: the *existence* of the relationship is contested (e.g. whether a party actually uses a given service). Its rules do not disappear; they pass through the cascade with a flag.
@@ -948,7 +950,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | **Direction adopted** 2026-12-14 (§13.5) — keep both axes; closes via T-6 |
 | P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | **Adopted and implemented** 2026-12-14 (§13.5) — `TaxonomyMapping` record, fail-closed unmapped pairs (TV-43, TV-44) |
 | P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | **Adopted and implemented** 2026-12-14 (§13.5) — `recognition_rules` in ForumPolicy (TV-45, TV-46, TV-47) |
-| P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | **Direction adopted** 2026-12-14 (§13.5) — L3 as Relationship kind; mapping lands before v1.0 |
+| P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | **Adopted and implemented** 2026-12-14 (§13.5) — λ ∈ {1, 2, 4, 5}; L3 → `kind: "religious_ethical"` (TV-48, TV-49) |
 | P2 | OI-7 | Time as a fourth competence axis for retrospective cases | Current validity intervals handle time, but not time-indexed Region geometry | Keep `V` intervals for this version; collect retrospective cases and revisit for a later version | Open |
 
 ### 12.3 Implementation tasks
@@ -1349,6 +1351,18 @@ consent evidence and collision clause. Migration: a rule recorded with
 `layer: 3` maps to `layer: 2` plus the relationship kind; the mapping MUST be
 published before the schema 1.0 freeze. Conformance vectors are unaffected —
 none depends on λ = 3.*
+
+**Implementation.** λ is now `{1, 2, 4, 5}` everywhere: §1, §4.2, and the
+record schema (`rule.layer`, `object.layer`). A rule recorded with
+`layer: 3` is not admissible — the reference resolver excludes it with
+reason `reserved_layer_3`. The migration mapping is
+`migrate_layer3(rule, kind)`: the rule maps to `layer: 2` (so it is
+voluntary, requires `consent_evidence`, and sits under mandatory L1 rules
+at cascade step 2) plus a Relationship of the given `kind`
+(default `religious_ethical`) listing the rule, which carries the consent
+evidence and the collision clause. Conformance vectors TV-48 (layer 3 →
+not admissible) and TV-49 (migration mapping) pin the behaviour; the
+pre-existing vectors are unaffected, as none used λ = 3.
 
 ### 13.6 The OI-3 governance process — publication and change control for policy tables
 

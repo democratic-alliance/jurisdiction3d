@@ -1158,6 +1158,24 @@
         }
       },
       "expected": { "admissible": false, "reason": "missing_status_evidence" }
+    },
+    {
+      "id": "TV-48",
+      "operation": "resolve",
+      "input": { "layer_check": { "layer": 3 } },
+      "expected": { "admissible": false, "reason": "reserved_layer_3" }
+    },
+    {
+      "id": "TV-49",
+      "operation": "resolve",
+      "input": {
+        "layer3_rule": { "id": "rule:l3", "layer": 3, "collision_clause": "ref:cc-1" }
+      },
+      "expected": {
+        "migrated": { "layer": 2 },
+        "relationship": { "kind": "religious_ethical", "rules": ["rule:l3"],
+                          "collision_clause": "ref:cc-1" }
+      }
     }
   ]
 }

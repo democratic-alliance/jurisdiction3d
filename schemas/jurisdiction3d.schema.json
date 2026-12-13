@@ -129,7 +129,7 @@
       "properties": {
         "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^obj:" }] },
         "kind": { "enum": ["State", "Court", "Contract", "Community", "Protocol", "DAO", "Organization", "Application"] },
-        "layer": { "enum": [1, 2, 3, 4, 5] },
+        "layer": { "enum": [1, 2, 4, 5] },
         "name": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false
@@ -192,7 +192,7 @@
           "additionalProperties": false
         },
         "mandatory": { "type": "boolean" },
-        "layer": { "enum": [1, 2, 3, 4, 5] },
+        "layer": { "enum": [1, 2, 4, 5] },
         "V": { "$ref": "#/$defs/interval" },
         "provenance_hash": { "$ref": "#/$defs/hash" }
       },

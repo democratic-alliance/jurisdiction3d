@@ -127,6 +127,19 @@ def resolve_pair(input_data, trace=None):
     return {"result": "Open", "reason": "unresolved_conflict"}
 
 
+def migrate_layer3(rule, kind="religious_ethical"):
+    """§13.5 OI-5 migration mapping: a rule recorded with `layer: 3` maps to
+    `layer: 2` plus a Relationship of the given kind carrying the consent
+    evidence and the collision clause. Returns (rule, relationship)."""
+    migrated = dict(rule, layer=2)
+    relationship = {
+        "kind": kind,
+        "rules": [rule["id"]],
+        "collision_clause": rule.get("collision_clause"),
+    }
+    return migrated, relationship
+
+
 def _find_cycle(edges):
     """Return the set of nodes on the first found cycle, or None (iterative DFS)."""
     WHITE, GREY, BLACK = 0, 1, 2
@@ -258,6 +271,21 @@ def resolve(input_data, trace=None):
         ok = recognition_admissible(status, rec.get("policy"),
                                     rec.get("layer"), rec.get("powers") or [])
         return {"admissible": ok, "flag": status_flag(status), "reason": None}
+
+    if "layer_check" in input_data:
+        # OI-5 (§13.5): λ = 3 is reserved — L3 is a Relationship kind.
+        layer = input_data["layer_check"].get("layer")
+        return {"admissible": layer != 3,
+                "reason": None if layer != 3 else "reserved_layer_3"}
+
+    if "layer3_rule" in input_data:
+        # OI-5 (§13.5) migration: a rule recorded with `layer: 3` maps to
+        # `layer: 2` plus a Relationship of the given kind, which carries the
+        # consent evidence and the collision clause.
+        migrated, relationship = migrate_layer3(
+            input_data["layer3_rule"],
+            input_data.get("kind", "religious_ethical"))
+        return {"migrated": migrated, "relationship": relationship}
 
     if "policy_record" in input_data:
         # OI-3 (§13.6.3): integrity, approval, validity — in order, fail-closed.

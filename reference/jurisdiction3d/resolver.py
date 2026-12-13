@@ -617,6 +617,9 @@ def _admissible(r, j, t, action, snapshot, policy):
             issuer.get("status"), policy.get("recognition_rules"),
             r.get("layer"), issuer.get("powers") or []):
         return False, "issuer_status_not_recognized"
+    if r.get("layer") == 3:
+        # OI-5 (§13.5): λ = 3 is reserved; L3 is a Relationship kind.
+        return False, "reserved_layer_3"
     if not applies(r, j, t):
         return False, "not_applicable"
     cond = r.get("condition")
