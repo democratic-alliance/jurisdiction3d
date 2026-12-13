@@ -2,7 +2,7 @@
 
 # DIA. Technical Specification
 
-**Version:** 0.3.2-draft    
+**Version:** 0.3.3-draft    
 **Organization:** [Democratic Alliance](https://github.com/democratic-alliance)       
 **Infrastructure:** Democratic International Architecture (DIA)         
 **Based on:** *Jurisdiction3D - Formal Model* v0.2, [DIA Stack](DIA.md), [Regulator Object](regulator.md), [DIA International Manifesto](README.md).            
@@ -1174,6 +1174,9 @@ signalled to repair its tables; the protocol does not repair them.*
 | SD-2 | attestation check before resolution — **landed in `reference/`** | TV-35, TV-36 |
 | OI-6 | preference-graph cycle detection after the cascade — **landed in `reference/`** | TV-31, TV-32 |
 | SD-3 stage 1 | reject `condition.expr` with `unsupported_condition_language` — **landed in `reference/`** | TV-33 |
+| OI-2 | `jurisdiction3d.taxonomy`: cross-version mapping, fail-closed unmapped pairs, additive-compatibility check — **landed in `reference/`** | TV-43, TV-44 |
+| OI-4 | `jurisdiction3d.recognition`: forum `recognition_rules`, `status_evidence` requirement, Σ flag — **landed in `reference/`** | TV-45, TV-46, TV-47 |
+| OI-5 | λ = {1, 2, 4, 5}; reserved-layer exclusion and the `migrate_layer3` mapping — **landed in `reference/`** | TV-48, TV-49 |
 
 Each adoption should land in this specification, `schemas/jurisdiction3d.schema.json`,
 and the conformance vectors in the same change (§12.3 preamble), with the
@@ -1188,26 +1191,30 @@ into authority like SD-1/SD-4, and market policy tables should adopt the OI-3
 publication regime once it is normative. No separate decisions are required for
 the profile at this stage.
 
-### 13.5 P1 open items — what blocks a schema 1.0 freeze
+### 13.5 P1 items — what blocks a schema 1.0 freeze
 
 P0 items (§13.1–13.2) block a coherent normative resolver. The P1 items below
 block freezing the core data model for an interoperable production profile
-(schema 1.0). None of them changes resolver semantics; all of them change the
-record shapes that 1.0 would freeze, which is why they must be decided before
+(schema 1.0). When adopted, none of them changed resolver semantics; as
+implemented, OI-4 and OI-5 added two admissibility rules (forum recognition
+and the reserved λ = 3), both fail-closed and Σ-logged. All of them change the
+record shapes that 1.0 freezes, which is why they had to be decided before
 that freeze, not after.
 
-| ID | Open issue | Adopted outcome |
-|---|---|---|
-| OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Adopt**: keep both axes; close via corpus test T-6 |
-| OI-2 | Domain taxonomy stewardship and cross-version mapping | **Adopt**: named steward, published mappings, additive compatibility |
-| OI-4 | Recognition procedure for an Authority | **Adopt**: forum-level `recognition_rules`; status never silently excludes |
-| OI-5 | Whether L3 is a normative layer or a Relationship type | **Adopt as amended**: L3 becomes a Relationship kind; λ shrinks to {1, 2, 4, 5} |
+*Revised 2026-12-14: OI-2, OI-4 and OI-5 are adopted **and implemented**;
+OI-1 is the only open item and blocks the freeze on its own.*
 
-Recommended order: OI-2 first (its mapping records are a prerequisite for
-interoperable 1.0 regions and it hosts the `d0_grant` issuance procedure from
-SD-1), then OI-4 (defines how forums accept authorities), then OI-5 (record
-migration), then OI-1 (closes with corpus evidence and freezes the Region
-shape).
+| ID | Issue | Status | Outcome |
+|---|---|---|---|
+| OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Open** — closes via corpus test T-6 | Keep both axes; `Region` shape freezes with both; reopens only if no corpus varies `Sc` independently |
+| OI-2 | Domain taxonomy stewardship and cross-version mapping | **Implemented** (TV-43, TV-44) | Named steward, `TaxonomyMapping` records, additive compatibility, unmapped → `Unknown` |
+| OI-4 | Recognition procedure for an Authority | **Implemented** (TV-45, TV-46, TV-47) | Forum-level `recognition_rules`; status never silently excludes; `status_evidence` required |
+| OI-5 | Whether L3 is a normative layer or a Relationship type | **Implemented** (TV-48, TV-49) | L3 is a Relationship kind; λ = {1, 2, 4, 5}; published migration mapping |
+
+**Freeze checklist.** Schema 1.0 can freeze when (a) OI-1 closes with the T-6
+corpus evidence, and (b) the `d0_grant` issuance procedure deferred to the D0
+steward (OI-2d) is published. OI-7 (P2, §12.2) stays deferred by design and
+does not block the freeze.
 
 #### OI-1 — Whether applicability `S` and scale `Sc` are orthogonal
 
