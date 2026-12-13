@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://democratic-alliance.github.io/jurisdiction3d/test-vectors/conformance.schema.json",
   "title": "Jurisdiction3D Conformance Fixture Schema",
+  "specVersion": "1.0",
   "type": "object",
   "required": ["format", "spec_version", "fixture_schema", "record_schema", "term_notes", "vectors"],
   "properties": {

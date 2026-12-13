@@ -1,6 +1,6 @@
 {
   "format": "jurisdiction3d-conformance-v1",
-  "spec_version": "0.3.2-draft",
+  "spec_version": "1.0",
   "fixture_schema": "conformance.schema.json",
   "record_schema": "../schemas/jurisdiction3d.schema.json",
   "term_notes": {

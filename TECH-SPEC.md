@@ -2,11 +2,11 @@
 
 # DIA. Technical Specification
 
-**Version:** 0.3.5-draft    
+**Version:** 1.0    
 **Organization:** [Democratic Alliance](https://github.com/democratic-alliance)       
 **Infrastructure:** Democratic International Architecture (DIA)         
 **Based on:** *Jurisdiction3D - Formal Model* v0.2, [DIA Stack](DIA.md), [Regulator Object](regulator.md), [DIA International Manifesto](README.md).            
-**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-1…OI-6, OI-8 were adopted on 2026-12-14 (§13) and implemented/closed; the D0 grant procedure is published (§5.2.1). No P1 item blocks the schema 1.0 freeze (§13.5 checklist).      
+**Status:** Approved and frozen 2026-12-14 — normative. Spec decisions SD-1…SD-5 and open issues OI-1…OI-6, OI-8 were adopted and implemented/closed on 2026-12-14 (§13); the D0 grant procedure is published (§5.2.1); the freeze checklist (§13.5) is complete. Change control follows §13.6: later changes create new record versions, never edits.      
 
 > **L0 defines the subject.
 > Jurisdiction constrains the action.
@@ -1269,6 +1269,9 @@ that freeze, not after.
 *Revised 2026-12-14: OI-1, OI-2, OI-4 and OI-5 are all adopted and
 closed/implemented; no P1 item blocks the freeze any more.*
 
+**Frozen.** The freeze checklist below is complete (F-6 approved in the
+freeze commit of 2026-12-14); schema 1.0 is frozen as of that commit.
+
 | ID | Issue | Status | Outcome |
 |---|---|---|---|
 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Closed** 2026-12-14 (corpus T-6) | Both axes retained; `Region` shape frozen with both; corpus varies `Sc` independently of `D` and `S` |
@@ -1276,22 +1279,21 @@ closed/implemented; no P1 item blocks the freeze any more.*
 | OI-4 | Recognition procedure for an Authority | **Implemented** (TV-45, TV-46, TV-47) | Forum-level `recognition_rules`; status never silently excludes; `status_evidence` required |
 | OI-5 | Whether L3 is a normative layer or a Relationship type | **Implemented** (TV-48, TV-49) | L3 is a Relationship kind; λ = {1, 2, 4, 5}; published migration mapping |
 
-**Freeze checklist.** Schema 1.0 freezes when every condition below is met.
-F-1…F-5 are satisfied; F-6 is mechanical. OI-7 (P2, §12.2) stays deferred by
-design and is not a condition.
+**Freeze checklist.** Every condition below is met; schema 1.0 froze on
+2026-12-14. OI-7 (P2, §12.2) stays deferred by design and is not a condition.
 
 | ID | Condition | Evidence | Status |
 |---|---|---|---|
 | F-1 | OI-1 closes: the T-6 corpus test publishes a corpus in which rules vary `Sc` independently of `D` and `S` | `test-vectors/corpus-t6.json` (16 real instruments, 3 minimal pairs, coverage 0–3) + `reference/corpus_t6.py` verdict ORTHOGONAL (§13.5) | **Done** 2026-12-14 |
 | F-2 | The `d0_grant` issuance procedure deferred to the D0 steward (OI-2d, SD-1) is published: who may issue a grant, the required evidence, and revocation | §5.2.1: D0Grant record, steward issuance, evidence rules, revocation lifecycle; `reference/jurisdiction3d/d0grant.py`; vectors TV-50, TV-51 | **Done** 2026-12-14 |
 | F-3 | The λ = 3 migration mapping is published (OI-5) | §4.6 kinds + `migrate_layer3` (§13.5, TV-49) | **Done** |
-| F-4 | Schemas cover every frozen record type and the conformance fixtures pin their behaviour | T-1, T-2 → Complete; TV-01…TV-49 plus the RM suite run 49/49 and 18/18 | **Done** |
+| F-4 | Schemas cover every frozen record type and the conformance fixtures pin their behaviour | T-1, T-2 → Complete; TV-01…TV-51 plus the RM suite run 51/51 and 18/18 | **Done** |
 | F-5 | Reference implementation matches the frozen schema (record shapes, reserved values, fail-closed reasons) | T-3, T-4 → Complete; unit suite green | **Done** — re-run at the freeze commit |
-| F-6 | The freeze is approved: the schema document is stamped 1.0, this spec's Status line leaves *draft*, and the approval is recorded per the §13.6 change-control practice | freeze commit + approval evidence (`ev:…`) | **Open** — mechanical, after F-1 and F-2 |
+| F-6 | The freeze is approved: the schema document is stamped 1.0, this spec's Status line leaves *draft*, and the approval is recorded per the §13.6 change-control practice | this commit (approved by the repository owner, 2026-12-14); schema `specVersion: 1.0`; fixtures `spec_version: 1.0` | **Done** 2026-12-14 |
 
 T-5 (a concrete proof suite for P1–P3) is not a schema-freeze condition — it
-proves model properties, not record shapes — but it must complete before the
-specification as a whole leaves draft status.
+proves model properties, not record shapes. With the spec now normative, T-5
+remains the main open work item of the 1.x line.
 
 #### OI-1 — Whether applicability `S` and scale `Sc` are orthogonal
 

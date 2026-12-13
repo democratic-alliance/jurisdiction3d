@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://democratic-alliance.github.io/jurisdiction3d/schemas/jurisdiction3d.schema.json",
   "title": "Jurisdiction3D Record Schema",
+  "specVersion": "1.0",
   "description": "Schemas for immutable DIA Jurisdiction3D records. L0 is the Subject reference point; D0 is a domain taxonomy root.",
   "oneOf": [
     { "$ref": "#/$defs/taxonomy" },
