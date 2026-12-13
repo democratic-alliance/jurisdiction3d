@@ -1,6 +1,6 @@
 Jurisdiction3D | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Regulatory Markets](REGULATORY-MARKETS.md) | [Tech Spec](TECH-SPEC.md) | [Funding](FUNDING.md) | [Reference implementation](reference/README.md)
 # DIA Jurisdiction3D Manifesto
-### Version 0.2.0 — Draft
+### Version 1.0.0 — Draft
 
 ## Shared vocabulary
 
@@ -12,9 +12,9 @@ Jurisdiction3D | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Regulato
 - **Authority** is a scoped capacity supported by an identified source. A **Regulator** is an Object that exercises recognized authority; the terms are not interchangeable.
 - **Region** is a competence scope `D × S × Sc`; **Action** is the externally relevant event evaluated against that scope.
 
-The [DIA architecture](DIA.md) explains the conceptual model. The [technical specification](TECH-SPEC.md) defines the machine-readable representation and algorithms. Where this manifesto states a principle more broadly than the draft specification can encode, it is an architectural goal rather than a claim of implemented behavior.
+The [DIA architecture](DIA.md) explains the conceptual model. The [technical specification](TECH-SPEC.md) (frozen as 1.0, 2026-12-14) defines the machine-readable representation and algorithms. Where this manifesto states a principle more broadly than the specification encodes, it is an architectural goal rather than a claim of implemented behavior.
 
-The technical draft and its machine-readable [schemas](schemas/jurisdiction3d.schema.json) and [conformance vectors](test-vectors/conformance.json) are maintained alongside these conceptual documents.
+The specification's machine-readable [schemas](schemas/jurisdiction3d.schema.json) and [conformance vectors](test-vectors/conformance.json) are maintained alongside these conceptual documents.
 
 > **L0❤️ defines the Subject.  
 > Jurisdiction constrains the action.  
