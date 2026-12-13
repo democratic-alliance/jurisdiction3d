@@ -14,6 +14,8 @@ HARNESS choices (fixture mechanics, not spec semantics):
 import json
 
 from .domains import contains_D
+from .recognition import admissible as recognition_admissible
+from .recognition import status_evidence_ok, status_flag
 
 
 def rule_competence(input_data, trace=None):
@@ -244,6 +246,18 @@ def resolve(input_data, trace=None):
                     if r.get("violates_phi0")]
         log("d0_core", "excluded %s" % excluded)
         return {"result": "Resolved", "applicable": [], "excluded": excluded}
+
+    if "recognition" in input_data:
+        # OI-4 (§13.5): forum-level recognition rules over Authority status.
+        # A status claim without status_evidence is not a valid record.
+        rec = input_data["recognition"]
+        status = rec.get("status")
+        if not status_evidence_ok(rec):
+            return {"admissible": False, "flag": None,
+                    "reason": "missing_status_evidence"}
+        ok = recognition_admissible(status, rec.get("policy"),
+                                    rec.get("layer"), rec.get("powers") or [])
+        return {"admissible": ok, "flag": status_flag(status), "reason": None}
 
     if "policy_record" in input_data:
         # OI-3 (§13.6.3): integrity, approval, validity — in order, fail-closed.

@@ -166,6 +166,7 @@
         "V": { "$ref": "#/$defs/interval" },
         "revocable": { "type": "boolean" },
         "status": { "enum": ["recognized", "partially_recognized", "disputed", "effective_control_only"] },
+        "status_evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "uniqueItems": true },
         "review_mechanism": { "type": ["string", "null"] },
         "d0_grant": { "oneOf": [{ "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, { "type": "null" }] },
         "provenance_hash": { "$ref": "#/$defs/hash" }
@@ -329,6 +330,28 @@
       },
       "additionalProperties": false
     },
+    "recognitionRules": {
+      "type": "object",
+      "required": ["statuses"],
+      "properties": {
+        "statuses": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["status"],
+            "properties": {
+              "status": { "enum": ["partially_recognized", "disputed", "effective_control_only"] },
+              "layers": { "type": "array", "items": { "enum": [1, 2, 3] }, "uniqueItems": true },
+              "powers": { "type": "array", "items": { "$ref": "#/$defs/power" }, "uniqueItems": true },
+              "min_status_evidence_weight": { "$ref": "#/$defs/evidenceWeightClass" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "appeal_route": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "evidenceWeightClass": { "enum": ["cryptographic", "institutional", "public_party_statement", "anonymous_attribution"] },
     "precedence": {
       "type": "object", "required": ["over", "under"],
       "properties": { "over": { "type": "string", "minLength": 1 }, "under": { "type": "string", "minLength": 1 } },
@@ -346,6 +369,7 @@
         "proximity_weights": { "type": "object", "propertyNames": { "enum": ["territory", "nationality", "residence", "establishment", "place_of_performance", "effects", "consent_choice", "membership", "account", "protocol_address"] }, "additionalProperties": { "type": "number", "minimum": 0 } },
         "max_chain_depth": { "type": "integer", "minimum": 1 },
         "dispute_mechanism": { "type": ["string", "null"] },
+        "recognition_rules": { "$ref": "#/$defs/recognitionRules" },
         "status_handling": { "enum": ["flag"] }
       },
       "additionalProperties": false

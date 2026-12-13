@@ -361,6 +361,7 @@ A natural person. Legal entities, accounts, wallets and credentials are **Object
   "V": { "from": "2025-01-01T00:00:00Z", "to": null },
   "revocable": true,
   "status": "recognized | partially_recognized | disputed | effective_control_only",
+  "status_evidence": ["ev:…"],
   "review_mechanism": "ref:… | null",
   "d0_grant": "ev:… | null",
   "provenance_hash": "sha256:…"
@@ -614,12 +615,20 @@ The political parameters of the forum. They are **not truths of the model**; dif
   "proximity_weights": { "territory": , "residence": 0.2, "effects": 0.2, "…": 0.0 },
   "max_chain_depth": 16,
   "dispute_mechanism": "ref:… | null",
+  "recognition_rules": {
+    "statuses": [
+      { "status": "partially_recognized", "layers": [1, 2], "powers": ["interpret"],
+        "min_status_evidence_weight": "institutional" }
+    ],
+    "appeal_route": "ref:appeal | null"
+  },
   "status_handling": "flag"
 }
 ```
 
 - **Φ0** (`phi0`): the protected-core definition, supplied by a recognised body (e.g. a constitutional court or treaty). The model **applies** Φ0 and never defines it.
 - **≻_rec**: a set of recognised precedence norms (treaties, conflict-of-laws rules, jurisdiction clauses).
+- **`recognition_rules`** (OI-4, §13.5): which non-`recognized` statuses the forum admits, for which rule layers and issuer powers, with the required status-evidence weight and the appeal route. Absent, the default is permissive: every status passes the cascade with a Σ flag (§6.3 note 2). A forum MAY restrict, never upgrade.
 - **`proximity_weights`**: weights `w_k` per connecting factor.
 
 > A forum's choice of these tables is itself a political act. Publishing them is how that act becomes visible.
@@ -938,7 +947,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | **Adopted** 2026-12-14 (§13.2, §13.6) — governance process implemented (TV-39, TV-41, TV-42) |
 | P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | **Direction adopted** 2026-12-14 (§13.5) — keep both axes; closes via T-6 |
 | P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | **Adopted and implemented** 2026-12-14 (§13.5) — `TaxonomyMapping` record, fail-closed unmapped pairs (TV-43, TV-44) |
-| P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | **Direction adopted** 2026-12-14 (§13.5) — forum-level `recognition_rules` lands before schema 1.0 |
+| P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | **Adopted and implemented** 2026-12-14 (§13.5) — `recognition_rules` in ForumPolicy (TV-45, TV-46, TV-47) |
 | P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | **Direction adopted** 2026-12-14 (§13.5) — L3 as Relationship kind; mapping lands before v1.0 |
 | P2 | OI-7 | Time as a fourth competence axis for retrospective cases | Current validity intervals handle time, but not time-indexed Region geometry | Keep `V` intervals for this version; collect retrospective cases and revisit for a later version | Open |
 
@@ -1296,6 +1305,22 @@ recognition rules, the default is permissive: every status passes the cascade
 with a Σ flag. A forum MAY restrict, never upgrade: recognition never extends
 an authority's `R_de_jure`, powers, or validity, and `effective_control_only`
 alone never satisfies the root evidence requirements of §5.2.*
+
+**Implementation.** The reference implementation ships
+`jurisdiction3d.recognition`. `Valid(α)` fails with
+`missing_status_evidence` when a non-`recognized` status claim carries no
+`status_evidence`. Admissibility consults `policy.recognition_rules`:
+statuses listed in the table are admitted for the entry's `layers` and
+`powers` (unconstrained when omitted); a status absent from a published
+table is excluded with reason `issuer_status_not_recognized`. Either way a
+non-`recognized` status always logs the Σ flag
+`authority_status:<status>` (`recognition_flag` step) — restricted or not,
+the flag is written and visible. `effective_control_only` remains a status,
+not an evidence weight: the §5.2 root checks (`source`,
+`source_evidence_weight ∈ {cryptographic, institutional}`) are unchanged and
+independent. Conformance vectors TV-45 (permissive default → passes with
+flag), TV-46 (restrictive table → excluded) and TV-47 (status claim without
+evidence → not a valid record) pin the behaviour.
 
 #### OI-5 — Whether L3 is a normative layer or a Relationship type
 

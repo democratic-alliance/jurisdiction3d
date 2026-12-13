@@ -1120,6 +1120,44 @@
         "value": false,
         "unknown": true
       }
+    },
+    {
+      "id": "TV-45",
+      "operation": "resolve",
+      "input": {
+        "recognition": {
+          "policy": null,
+          "status": "disputed",
+          "layer": 1,
+          "status_evidence": ["ev:status-1"]
+        }
+      },
+      "expected": { "admissible": true, "flag": "authority_status:disputed" }
+    },
+    {
+      "id": "TV-46",
+      "operation": "resolve",
+      "input": {
+        "recognition": {
+          "policy": { "statuses": [{ "status": "recognized" }], "appeal_route": "ref:appeal" },
+          "status": "disputed",
+          "layer": 1,
+          "status_evidence": ["ev:status-1"]
+        }
+      },
+      "expected": { "admissible": false, "flag": "authority_status:disputed" }
+    },
+    {
+      "id": "TV-47",
+      "operation": "resolve",
+      "input": {
+        "recognition": {
+          "policy": null,
+          "status": "partially_recognized",
+          "layer": 1
+        }
+      },
+      "expected": { "admissible": false, "reason": "missing_status_evidence" }
     }
   ]
 }

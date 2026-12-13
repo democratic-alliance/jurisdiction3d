@@ -22,6 +22,7 @@ marked ``HARNESS:`` as in :mod:`jurisdiction3d.cascade`.
 import hashlib
 
 from . import applicability
+from . import recognition as recognition_mod
 from . import taxonomy as taxonomy_mod
 from .cascade import canonical_bytes
 from .domains import SUFFICIENT_WEIGHTS, contains_D, is_sub
@@ -140,6 +141,10 @@ def valid_authority(authority, authorities, policy, seen=None, depth=0,
     if authority["id"] in seen:
         return False, "delegation_cycle"
     seen = seen | {authority["id"]}
+
+    # OI-4 (§13.5): a non-recognized status claim MUST reference status evidence.
+    if not recognition_mod.status_evidence_ok(authority):
+        return False, "missing_status_evidence"
 
     if authority.get("parent") is None:
         # root_ok (§5.2): recognised source, sufficient evidence, D0 grant [SD-1].
@@ -388,6 +393,16 @@ def resolve(action, t, snapshot, policy):
             log({"projection": i, "step": "admissibility",
                  "inputs": [{"rule": r["id"], "version": r.get("version")}],
                  "outcome": "admitted" if ok else "excluded", "reason": why})
+            # OI-4 (§13.5): a non-recognized issuer status always carries a Σ
+            # flag — permissive default passes it, restrictive rules exclude.
+            issuer = next((a for a in snapshot["authorities"]
+                           if a["id"] == r.get("issuer")), None)
+            flag = recognition_mod.status_flag(
+                (issuer or {}).get("status"))
+            if ok and flag:
+                log({"projection": i, "step": "recognition_flag",
+                     "inputs": [{"rule": r["id"], "version": r.get("version")}],
+                     "outcome": "flagged", "reason": flag})
         if not admitted and excluded:
             # SD-4: a claimed-authority action left with no admissible rule.
             if action.get("claimed_authority"):
@@ -591,10 +606,17 @@ def _entry_rule_ids(entry):
 
 
 def _admissible(r, j, t, action, snapshot, policy):
-    """Cascade step 0: competence, chain validity, applicability, consent."""
+    """Cascade step 0: competence, chain validity, applicability, consent,
+    forum recognition of the issuer's status (§13.5 OI-4)."""
     ok, why = competent(r, snapshot, policy)
     if not ok:
         return False, why
+    issuer = next((a for a in snapshot["authorities"]
+                   if a["id"] == r.get("issuer")), None)
+    if issuer is not None and not recognition_mod.admissible(
+            issuer.get("status"), policy.get("recognition_rules"),
+            r.get("layer"), issuer.get("powers") or []):
+        return False, "issuer_status_not_recognized"
     if not applies(r, j, t):
         return False, "not_applicable"
     cond = r.get("condition")
