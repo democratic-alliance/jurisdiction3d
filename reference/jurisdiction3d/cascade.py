@@ -245,9 +245,24 @@ def resolve(input_data, trace=None):
         return {"result": "Resolved", "applicable": [], "excluded": excluded}
 
     if "policy_record" in input_data:
-        # OI-3 (§13.2): an unsigned policy record is unavailable, fail-closed.
+        # OI-3 (§13.6.3): integrity, approval, validity — in order, fail-closed.
         rec = input_data["policy_record"]
         if not (isinstance(rec, dict) and rec.get("signed") is True):
+            log("policy_check", "policy_unavailable")
+            return {"result": "Open", "reason": "policy_unavailable"}
+        approval = rec.get("approval")
+        if not (isinstance(approval, dict) and approval.get("approved_by")):
+            log("policy_check", "policy_unapproved")
+            return {"result": "Open", "reason": "policy_unapproved"}
+        validity, as_of = rec.get("validity"), input_data.get("as_of")
+        if validity and not (validity["from"] <= as_of
+                             and (validity.get("to") is None
+                                  or as_of < validity["to"])):
+            log("policy_check", "policy_not_in_force")
+            return {"result": "Open", "reason": "policy_not_in_force"}
+        if not rec.get("change_log") \
+                or not any(e.get("version") == rec.get("version")
+                           for e in rec["change_log"]):
             log("policy_check", "policy_unavailable")
             return {"result": "Open", "reason": "policy_unavailable"}
         log("policy_check", "admitted")

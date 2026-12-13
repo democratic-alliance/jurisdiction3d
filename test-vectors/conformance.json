@@ -929,6 +929,18 @@
       "operation": "resolve",
       "input": { "policy_record": { "id": "policy:1", "version": 1, "signed": false } },
       "expected": { "result": "Open", "reason": "policy_unavailable" }
+    },
+    {
+      "id": "TV-41",
+      "operation": "resolve",
+      "input": { "policy_record": { "id": "policy:1", "version": 3, "signed": true, "change_log": [ { "version": 3, "summary": "tables", "approved_by": "obj:governing-body", "time": "2026-01-01T00:00:00Z" } ] } },
+      "expected": { "result": "Open", "reason": "policy_unapproved" }
+    },
+    {
+      "id": "TV-42",
+      "operation": "resolve",
+      "input": { "as_of": "2026-06-01T00:00:00Z", "policy_record": { "id": "policy:1", "version": 3, "signed": true, "approval": { "approved_by": "obj:governing-body", "approval_evidence": ["ev:1"], "time": "2026-01-01T00:00:00Z" }, "validity": { "from": "2026-01-01T00:00:00Z", "to": "2026-02-01T00:00:00Z" }, "change_log": [ { "version": 3, "summary": "tables", "approved_by": "obj:governing-body", "time": "2026-01-01T00:00:00Z" } ] } },
+      "expected": { "result": "Open", "reason": "policy_not_in_force" }
     }
   ]
 }

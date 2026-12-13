@@ -39,7 +39,16 @@ T = "2026-06-01T00:00:00Z"
 
 def policy(**kw):
     base = {
-        "id": "policy:1", "version": 1, "signed": True,
+        "id": "policy:1", "version": 3, "signed": True,
+        "lifecycle": "active",
+        "approval": {"approved_by": "obj:governing-body",
+                     "approval_evidence": ["ev:approval-3"],
+                     "time": "2026-01-01T00:00:00Z"},
+        "validity": {"from": "2026-01-01T00:00:00Z", "to": None},
+        "change_log": [
+            {"version": 3, "summary": "initial published tables",
+             "approved_by": "obj:governing-body", "time": "2026-01-01T00:00:00Z"},
+        ],
         "root_sources": ["statute", "treaty", "court_order", "contract",
                          "membership", "protocol_governance"],
         "phi0": {"id": "phi0:1", "version": 1, "issuing_body": "obj:court",
@@ -335,6 +344,34 @@ class ResolverTests(unittest.TestCase):
         self.assertEqual(decision["result"], "Resolved")
         self.assertTrue(any(e["step"] == "attestation_check" and
                             e["outcome"] == "admitted" for e in trace))
+
+    def test_unapproved_policy(self):
+        # §13.6.3 check 2: non-draft records need an approval block.
+        pol = policy()
+        del pol["approval"]
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "policy_unapproved")
+
+    def test_policy_not_in_force(self):
+        # §13.6.3 check 3: as_of must fall inside the policy validity window.
+        pol = policy(validity={"from": "2026-01-01T00:00:00Z",
+                               "to": "2026-02-01T00:00:00Z"})
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "policy_not_in_force")
+
+    def test_policy_without_change_log_entry(self):
+        # §13.6.3 check 4: the change log must cover the record's own version.
+        pol = policy(change_log=[{"version": 2, "summary": "older tables",
+                                  "approved_by": "obj:governing-body",
+                                  "time": "2025-06-01T00:00:00Z"}])
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "policy_unavailable")
 
 
 if __name__ == "__main__":

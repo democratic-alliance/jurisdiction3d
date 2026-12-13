@@ -257,12 +257,40 @@ def resolve(action, t, snapshot, policy):
         result["trace"] = entries
         return result, entries
 
-    # OI-3 (§13.2): a policy record that is unsigned is unavailable (fail-closed).
+    # OI-3 (§13.6.3): policy integrity, approval, validity, history — in order.
     if policy.get("signed") is not True:
         result = _open_result([], "policy_unavailable", None,
                               policy.get("dispute_mechanism"), snapshot)
         log({"projection": None, "step": "policy_check",
              "outcome": "open", "reason": "policy_unavailable"})
+        return finish(result)
+
+    approval = policy.get("approval")
+    if not (isinstance(approval, dict) and approval.get("approved_by")):
+        result = _open_result([], "policy_unapproved", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        log({"projection": None, "step": "policy_check",
+             "outcome": "open", "reason": "policy_unapproved"})
+        return finish(result)
+
+    validity = policy.get("validity")
+    as_of = snapshot.get("as_of")
+    if validity and not (validity["from"] <= as_of
+                         and (validity.get("to") is None or as_of < validity["to"])):
+        result = _open_result([], "policy_not_in_force", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        log({"projection": None, "step": "policy_check",
+             "outcome": "open", "reason": "policy_not_in_force"})
+        return finish(result)
+
+    if not policy.get("change_log") \
+            or not any(e.get("version") == policy.get("version")
+                       for e in policy["change_log"]):
+        result = _open_result([], "policy_unavailable", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        log({"projection": None, "step": "policy_check",
+             "outcome": "open", "reason": "policy_unavailable",
+             "detail": "missing_change_log_entry"})
         return finish(result)
 
     if not _precedence_acyclic(policy.get("precedence_rec", [])):
@@ -497,7 +525,8 @@ def _sigma_envelope(action, snapshot, policy, entries, result):
             findings.append({"type": "unattributed_action",
                              "projection": entry.get("projection")})
         if entry.get("outcome") == "open" and entry.get("reason") in (
-                "missing_attestation", "phi0_unavailable", "policy_unavailable"):
+                "missing_attestation", "phi0_unavailable", "policy_unavailable",
+                "policy_unapproved", "policy_not_in_force"):
             findings.append({"type": entry["reason"]})
     for r in snapshot["rules"]:
         # HARNESS: a rule without a record hash has no verifiable version history.

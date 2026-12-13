@@ -861,6 +861,8 @@ An implementation is conformant if it produces the stated outcome for every vect
 | TV-37 | Unusable Φ0 record (§13.2, OI-8) | `Open(reason = phi0_unavailable)` |
 | TV-38 | Usable Φ0 record, violating rule | Violator excluded at step 1 |
 | TV-39 | Unsigned ForumPolicy (§13.2, OI-3) | `Open(reason = policy_unavailable)` |
+| TV-41 | Signed policy record without approval (§13.6.3) | `Open(reason = policy_unapproved)` |
+| TV-42 | Approved policy outside its validity window (§13.6.3) | `Open(reason = policy_not_in_force)` |
 
 ### 11.3 TV-40 — The reference scenario
 
@@ -890,7 +892,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 |---|---|---|---|---|---|
 | P0 | OI-6 | Pairwise cascade transitivity and order dependence | Canonical pair order gives repeatability but can make outcomes depend on identifier order when pairwise preferences cycle | Prove confluence, restrict admissible policies, or return `Open` on cycles in the induced rule-preference graph | Analysis §13.2 — cycle detection implemented (TV-31, TV-32); pending adoption |
 | P0 | OI-8 | Formal meaning and authority of Φ0 | Step 1 can exclude rules based on an undefined protected-core predicate | Define a typed Φ0 interface, evidence requirements, and fail-closed behavior; retain policy ownership outside the protocol | Analysis §13.2 — `Phi0Record` implemented (TV-37, TV-38); pending adoption |
-| P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | Analysis §13.2 — signature check implemented (TV-39); governance process pending |
+| P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | Governance process specified in §13.6 — implemented (TV-39, TV-41, TV-42); pending adoption |
 | P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | Analysis §13.5 — keep both axes; closes via T-6 |
 | P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | Analysis §13.5 — `TaxonomyMapping` record proposed |
 | P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | Analysis §13.5 — forum-level `recognition_rules` proposed |
@@ -1010,7 +1012,9 @@ canonical JSON (RFC 8785), SHA-256 content hashes, and the Σ anchoring hook
 monotonically versioned, immutable, canonically hashed, and signed by their
 forum. A resolver MUST record the policy id and version in every Σ. Publication
 MAY be anchored in an append-only log per §7.2. A policy record that is
-unsigned or hash-mismatched is treated as unavailable (fail-closed).*
+unsigned or hash-mismatched is treated as unavailable (fail-closed).* The
+concrete governance process — authorship, approval, change history, and
+validity — is specified in §13.6.
 
 #### OI-8 — Formal meaning and authority of Φ0
 
@@ -1109,7 +1113,7 @@ signalled to repair its tables; the protocol does not repair them.*
 | SD-5 | none (already normative-shaped) | TV-11 exists |
 | SD-1 | none | TV-10 exists |
 | SD-4 | add the `unattributed_action` flag for the unclaimed case — **landed in `reference/`** | TV-34 |
-| OI-3 | validate policy signature/hash presence in the resolver — **landed in `reference/`** | TV-39 |
+| OI-3 | validate policy signature/hash presence in the resolver — **landed in `reference/`**; governance process specified in §13.6 | TV-39, TV-41, TV-42 |
 | OI-8 | replace the boolean Φ0 flag with `Phi0Record` handling — **landed in `reference/`** | TV-37, TV-38 |
 | SD-2 | attestation check before resolution — **landed in `reference/`** | TV-35, TV-36 |
 | OI-6 | preference-graph cycle detection after the cascade — **landed in `reference/`** | TV-31, TV-32 |
@@ -1260,6 +1264,80 @@ consent evidence and collision clause. Migration: a rule recorded with
 `layer: 3` maps to `layer: 2` plus the relationship kind; the mapping MUST be
 published before the schema 1.0 freeze. Conformance vectors are unaffected —
 none depends on λ = 3.*
+
+### 13.6 The OI-3 governance process — publication and change control for policy tables
+
+This subsection specifies the governance process that §13.2 (OI-3) defers to
+here. It applies to every policy record a resolver reads: ForumPolicy and its
+`precedence_rec` and `proximity_weights` tables, and the `Phi0Record`. The
+process reuses mechanisms that already exist in this specification — §0.5
+record versioning, §4.7 evidence, §7.2 anchoring — and adds only the roles and
+lifecycle they need.
+
+#### 13.6.1 Roles
+
+| Role | Responsibility |
+|---|---|
+| Policy author | Prepares a change: new tables, new versions, revocations. Any participant MAY author; authorship confers no approval. |
+| Governing body | Approves changes. A named, identified Authority (`obj:…`) whose mandate is recorded as Evidence. A forum MUST publish which body governs which policy kind. |
+| Publisher | Signs the approved record and anchors its hash (§7.2). MAY be the governing body itself. |
+
+#### 13.6.2 Record shape and lifecycle
+
+An approved policy record carries, in addition to the §0.5 fields:
+
+```json
+{
+  "id": "policy:…",
+  "version": 3,
+  "lifecycle": "draft | approved | active | superseded | revoked",
+  "approval": { "approved_by": "obj:…", "approval_evidence": ["ev:…"], "time": "…" },
+  "validity": { "from": "…", "to": "… | null" },
+  "change_log": [ { "version": 3, "summary": "…", "approved_by": "obj:…", "time": "…" } ],
+  "content_hash": "sha256:…"
+}
+```
+
+* **Monotonic versions.** A change creates a new immutable version (§0.5);
+  `change_log` MUST contain an entry for every version of the record. An
+  approved record without a change-log entry for its own version is unusable.
+* **Lifecycle.** `draft` records are never read by a resolver. `active` is the
+  only state a resolver treats as available. `superseded` records remain
+  addressable so a reviewer can establish which tables applied to a past event;
+  `revoked` records are unavailable from the revocation time forward.
+* **Validity.** `validity` bounds when a version may resolve; the snapshot's
+  `as_of` time MUST fall inside it.
+
+#### 13.6.3 Resolver checks (fail-closed, in order)
+
+1. **Integrity.** The record MUST be signed and its `content_hash` MUST match
+   the canonical hash of the record body. Failure → `policy_unavailable`.
+2. **Approval.** A non-`draft` record MUST carry an `approval` naming the
+   governing body and approval evidence. Failure → `policy_unapproved`.
+3. **Validity.** `as_of` MUST be inside `validity`. Failure →
+   `policy_not_in_force`.
+4. **History.** The `change_log` MUST have an entry for the record's own
+   version. Failure → `policy_unavailable`.
+
+Every failure is `Open`, recorded in Σ with a finding; a resolver never falls
+back to a default policy table.
+
+#### 13.6.4 Change procedure and contestability
+
+* A change follows **draft → approved → active**: the author publishes the
+  draft; the governing body records approval as Evidence; the publisher signs
+  and anchors. The previous version becomes `superseded` at the new version's
+  `validity.from`.
+* **Revocation** follows the same path and MAY be urgent; an urgent revocation
+  still produces a signed, anchored record — it cannot be a silent edit.
+* Policy decisions are contestable like any other step (§6.6 property 4): a
+  Challenge MAY target the approval, the evidence behind it, or the tables
+  themselves. The appeal route is the forum's `review_mechanism`, not the
+  policy's own `dispute_mechanism`, which the policy under challenge governs.
+* `Phi0Record` follows this process identically, with the issuing recognised
+  body as governing body (§13.2, OI-8). Political ownership of the protected
+  core remains outside the protocol; the protocol governs only the publication
+  and change control of the record that carries it.
 
 ---
 
