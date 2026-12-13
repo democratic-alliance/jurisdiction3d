@@ -1,4 +1,4 @@
-Jurisdiction3D | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Regulatory Markets](REGULATORY-MARKETS.md) | [Tech Spec](TECH-SPEC.md) | [Governance](GOVERNANCE.md) | [Funding](FUNDING.md) | [Reference implementation](reference/README.md)
+Jurisdiction3D | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Regulatory Markets](REGULATORY-MARKETS.md) | [Tech Spec](TECH-SPEC.md) | [Funding](FUNDING.md) | [Reference implementation](reference/README.md)
 # DIA Jurisdiction3D Manifesto
 ### Version 0.2.0 — Draft
 
