@@ -1,0 +1,81 @@
+{
+  "example": "crypto-passport-mapped",
+  "title": "Cross-version taxonomy comparison via a TaxonomyMapping (OI-2)",
+  "spec": "1.0",
+  "demonstrates": [
+    "regions declaring the taxonomy version they use (§2.1)",
+    "cross-version containment through a published mapping",
+    "mapped equivalent pair: containment holds"
+  ],
+  "as_of": "2026-06-01T00:00:00Z",
+  "policy": {
+    "id": "policy:passport", "version": 1, "signed": true, "lifecycle": "active",
+    "approval": { "approved_by": "obj:forum-board", "approval_evidence": ["ev:approval-1"], "time": "2026-01-01T00:00:00Z" },
+    "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+    "change_log": [
+      { "version": 1, "summary": "passport forum tables", "approved_by": "obj:forum-board", "time": "2026-01-01T00:00:00Z" }
+    ],
+    "root_sources": ["statute", "treaty", "court_order", "contract", "membership", "protocol_governance"],
+    "phi0": { "id": "phi0:1", "version": 1, "issuing_body": "obj:court", "signed": true, "body_ref": "ref:phi0-1" },
+    "precedence_rec": [],
+    "proximity_weights": { "territory": 0.5 },
+    "max_chain_depth": 16,
+    "dispute_mechanism": "obj:arbiter"
+  },
+  "authorities": [
+    {
+      "id": "auth:union-supervisor", "parent": null, "version": 1,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D2.finance.crypto"],
+        "S": { "subject_classes": ["legal_entities"],
+               "factor_condition": { "any_of": ["establishment", "territory"] } },
+        "Sc": [2]
+      },
+      "powers": ["create_rule", "certify"],
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+      "source": "treaty", "source_evidence_weight": "institutional"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule:casp-license", "issuer": "auth:union-supervisor", "version": 1,
+      "layer": 1, "modality": "F", "mandatory": true,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 5 },
+        "D": ["D2.finance.crypto"],
+        "S": { "subject_classes": ["legal_entities"],
+               "factor_condition": { "any_of": ["establishment", "territory"] } },
+        "Sc": [2]
+      },
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+    }
+  ],
+  "relationships": [],
+  "taxonomy_mappings": [
+    {
+      "id": "map:dom-taxonomy-4-5", "version": 1,
+      "from": { "taxonomy_id": "dom-taxonomy", "version": 4 },
+      "to": { "taxonomy_id": "dom-taxonomy", "version": 5 },
+      "pairs": [
+        { "a": "D2.finance.crypto", "b": "D2.finance.crypto", "relation": "equivalent" }
+      ],
+      "issuer": "auth:taxonomy-steward"
+    }
+  ],
+  "action": {
+    "id": "act:casp-application", "act_type": "casp_authorization", "target": "exchange",
+    "claimed_authority": true,
+    "attestation": {
+      "attested_by": "sub:compliance-officer",
+      "classifier_hash": "sha256:clf-casp",
+      "projections_hash": "sha256:proj-casp"
+    },
+    "projections": [
+      { "d": "D2.finance.crypto",
+        "u": { "subject_classes": ["legal_entities"], "factors_holding": ["establishment"] },
+        "sc": 2 }
+    ]
+  },
+  "expected": { "result": "Resolved", "applicable": ["rule:casp-license"] }
+}

@@ -1,0 +1,87 @@
+{
+  "example": "d0-privacy-oversight",
+  "title": "Root D0 competence requires an explicit D0Grant (SD-1, §5.2.1)",
+  "spec": "1.0",
+  "demonstrates": [
+    "D0 powers are never implicit: the root authority carries a D0Grant record",
+    "steward-issued grant with statute basis and evidence (§5.2.1)",
+    "grant scope subsumption d <= g over the D0 taxonomy"
+  ],
+  "as_of": "2026-06-01T00:00:00Z",
+  "policy": {
+    "id": "policy:oversight", "version": 1, "signed": true, "lifecycle": "active",
+    "approval": { "approved_by": "obj:oversight-board", "approval_evidence": ["ev:approval-1"], "time": "2026-01-01T00:00:00Z" },
+    "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+    "change_log": [
+      { "version": 1, "summary": "oversight forum tables", "approved_by": "obj:oversight-board", "time": "2026-01-01T00:00:00Z" }
+    ],
+    "root_sources": ["statute", "treaty", "court_order", "contract", "membership", "protocol_governance"],
+    "phi0": { "id": "phi0:1", "version": 1, "issuing_body": "obj:court", "signed": true, "body_ref": "ref:phi0-1" },
+    "precedence_rec": [],
+    "proximity_weights": { "territory": 0.5 },
+    "max_chain_depth": 16,
+    "dispute_mechanism": "obj:arbiter"
+  },
+  "authorities": [
+    {
+      "id": "auth:oversight", "parent": null, "version": 1,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D0.privacy"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "powers": ["create_rule", "supervise"],
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+      "source": "statute", "source_evidence_weight": "institutional",
+      "d0_grant": {
+        "id": "grant:d0:oversight", "version": 1, "lifecycle": "active",
+        "grantee": "auth:oversight",
+        "taxonomy": { "taxonomy_id": "dom-taxonomy", "version": 4 },
+        "domains": ["D0.privacy"],
+        "basis": "statute", "basis_evidence": ["ev:data-protection-act-12"],
+        "approved_by": "obj:d0-steward", "approval_evidence": ["ev:grant-approval-1"],
+        "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+      }
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule:data-minimization", "issuer": "auth:oversight", "version": 1,
+      "layer": 1, "modality": "F", "mandatory": true,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D0.privacy"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+    }
+  ],
+  "relationships": [],
+  "d0_grants_note": "The snapshot MAY carry the grant records it resolves against; here the grant is embedded in the authority record.",
+  "d0_grants": [
+    { "id": "grant:d0:oversight", "version": 1, "lifecycle": "active",
+      "grantee": "auth:oversight",
+      "taxonomy": { "taxonomy_id": "dom-taxonomy", "version": 4 },
+      "domains": ["D0.privacy"],
+      "basis": "statute", "basis_evidence": ["ev:data-protection-act-12"],
+      "approved_by": "obj:d0-steward", "approval_evidence": ["ev:grant-approval-1"],
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null } }
+  ],
+  "action": {
+    "id": "act:processing-audit", "act_type": "records_processing", "target": "citizens",
+    "claimed_authority": true,
+    "attestation": {
+      "attested_by": "sub:dpo-1",
+      "classifier_hash": "sha256:clf-privacy",
+      "projections_hash": "sha256:proj-privacy"
+    },
+    "projections": [
+      { "d": "D0.privacy",
+        "u": { "subject_classes": ["natural_persons"], "factors_holding": ["territory"] },
+        "sc": 1 }
+    ]
+  },
+  "expected": { "result": "Resolved", "applicable": ["rule:data-minimization"] }
+}

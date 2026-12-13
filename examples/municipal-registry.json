@@ -1,0 +1,69 @@
+{
+  "example": "municipal-registry",
+  "title": "Mandatory municipal business-registry rule",
+  "spec": "1.0",
+  "demonstrates": [
+    "Region as D x S x Sc (§2.4)",
+    "root Authority validation and Competent (§5.2, §5.3)",
+    "SD-2 attested projections",
+    "a Resolved decision with its Sigma trace"
+  ],
+  "as_of": "2026-06-01T00:00:00Z",
+  "policy": {
+    "id": "policy:aurora", "version": 3, "signed": true, "lifecycle": "active",
+    "approval": { "approved_by": "obj:aurora-council", "approval_evidence": ["ev:approval-3"], "time": "2026-01-01T00:00:00Z" },
+    "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+    "change_log": [
+      { "version": 3, "summary": "initial published tables", "approved_by": "obj:aurora-council", "time": "2026-01-01T00:00:00Z" }
+    ],
+    "root_sources": ["statute", "treaty", "court_order", "contract", "membership", "protocol_governance"],
+    "phi0": { "id": "phi0:1", "version": 1, "issuing_body": "obj:aurora-court", "signed": true, "body_ref": "ref:phi0-1" },
+    "precedence_rec": [],
+    "proximity_weights": { "territory": 0.5 },
+    "max_chain_depth": 16,
+    "dispute_mechanism": "obj:arbiter"
+  },
+  "authorities": [
+    {
+      "id": "auth:aurora", "parent": null, "version": 1,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D1.registration"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "powers": ["create_rule", "certify"],
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+      "source": "statute", "source_evidence_weight": "institutional"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule:registry", "issuer": "auth:aurora", "version": 1,
+      "layer": 1, "modality": "F", "mandatory": true,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D1.registration"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+    }
+  ],
+  "relationships": [],
+  "action": {
+    "id": "act:registration-1", "act_type": "business_registration", "target": "retail",
+    "claimed_authority": true,
+    "attestation": {
+      "attested_by": "sub:owner-1",
+      "classifier_hash": "sha256:clf-registry",
+      "projections_hash": "sha256:proj-registry"
+    },
+    "projections": [
+      { "d": "D1.registration",
+        "u": { "subject_classes": ["natural_persons"], "factors_holding": ["territory"] },
+        "sc": 1 }
+    ]
+  },
+  "expected": { "result": "Resolved", "applicable": ["rule:registry"] }
+}

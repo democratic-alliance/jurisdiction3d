@@ -1,0 +1,121 @@
+{
+  "example": "voluntary-community",
+  "title": "Mandatory L1 rule prevails over a voluntary community rule (OI-5, OI-4)",
+  "spec": "1.0",
+  "demonstrates": [
+    "delegated authority chain with region containment (§5.2)",
+    "a voluntary L2 rule under a Relationship of kind community_standard (OI-5)",
+    "consent evidence required for voluntary rules (§6.3 step 0)",
+    "cascade step 2: mandatory L1 beats voluntary",
+    "a disputed issuer status passing with the authority_status Sigma flag (OI-4)"
+  ],
+  "as_of": "2026-06-01T00:00:00Z",
+  "policy": {
+    "id": "policy:mesh-forum", "version": 2, "signed": true, "lifecycle": "active",
+    "approval": { "approved_by": "obj:mesh-board", "approval_evidence": ["ev:approval-2"], "time": "2026-01-01T00:00:00Z" },
+    "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+    "change_log": [
+      { "version": 2, "summary": "mesh forum tables", "approved_by": "obj:mesh-board", "time": "2026-01-01T00:00:00Z" }
+    ],
+    "root_sources": ["statute", "treaty", "court_order", "contract", "membership", "protocol_governance"],
+    "phi0": { "id": "phi0:1", "version": 1, "issuing_body": "obj:court", "signed": true, "body_ref": "ref:phi0-1" },
+    "precedence_rec": [],
+    "proximity_weights": { "territory": 0.5 },
+    "max_chain_depth": 16,
+    "dispute_mechanism": "obj:arbiter",
+    "recognition_rules_note": "The forum explicitly admits the disputed status (OI-4); it passes with a Sigma flag. An absent recognition_rules would be permissive by default.",
+    "recognition_rules": { "statuses": [{ "status": "disputed" }], "appeal_route": "ref:appeals" }
+  },
+  "authorities": [
+    {
+      "id": "auth:city", "parent": null, "version": 1,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D2.communications"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "powers": ["create_rule", "certify"],
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+      "source": "statute", "source_evidence_weight": "institutional"
+    },
+    {
+      "id": "auth:community-platform", "parent": "auth:city", "version": 1,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D2.communications"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "powers": ["create_rule"],
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null },
+      "source": "membership", "delegation_evidence_weight": "institutional",
+      "status": "disputed", "status_evidence": ["ev:status-1"]
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule:transparency-disclosure", "issuer": "auth:city", "version": 1,
+      "layer": 1, "modality": "F", "mandatory": true,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D2.communications"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+    },
+    {
+      "id": "rule:community-guidelines", "issuer": "auth:community-platform", "version": 1,
+      "layer": 2, "modality": "P", "mandatory": false,
+      "region": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D2.communications"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "consent_evidence": ["ev:consent-user-1"],
+      "relationship": "rel:guidelines",
+      "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+    }
+  ],
+  "relationships": [
+    {
+      "id": "rel:guidelines",
+      "subject": "sub:user-1",
+      "object": "obj:community-platform",
+      "authority": "auth:community-platform",
+      "kind": "community_standard",
+      "rules": ["rule:community-guidelines"],
+      "R_rel": {
+        "taxonomy": { "id": "dom-taxonomy", "version": 4 },
+        "D": ["D2.communications"],
+        "S": { "subject_classes": ["natural_persons"], "factor_condition": "territory" },
+        "Sc": [1]
+      },
+      "V": { "from": "2026-01-01T00:00:00Z", "to": null },
+      "state": "active",
+      "role": "party",
+      "collision_clause": "ref:guidelines-hierarchy"
+    }
+  ],
+  "action": {
+    "id": "act:post-content", "act_type": "content_publication", "target": "community",
+    "claimed_authority": true,
+    "attestation": {
+      "attested_by": "sub:moderator-1",
+      "classifier_hash": "sha256:clf-community",
+      "projections_hash": "sha256:proj-community"
+    },
+    "projections": [
+      { "d": "D2.communications",
+        "u": { "subject_classes": ["natural_persons"], "factors_holding": ["territory"] },
+        "sc": 1 }
+    ]
+  },
+  "expected": {
+    "result": "Resolved",
+    "applicable": ["rule:transparency-disclosure"],
+    "flags": ["authority_status:disputed"]
+  }
+}
