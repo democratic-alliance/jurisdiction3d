@@ -291,7 +291,41 @@
           },
           "additionalProperties": false
         },
+        "hash": { "$ref": "#/$defs/hash" },
+        "taxonomy_mappings": { "type": "array", "items": { "$ref": "#/$defs/taxonomyMapping" } }
+      },
+      "additionalProperties": false
+    },
+    "taxonomyMapping": {
+      "type": "object",
+      "required": ["id", "version", "from", "to", "pairs", "issuer", "hash"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 },
+        "from": { "$ref": "#/$defs/taxonomyRef" },
+        "to": { "$ref": "#/$defs/taxonomyRef" },
+        "pairs": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["a", "b", "relation"],
+            "properties": {
+              "a": { "type": "string", "pattern": "^D[0-2](\\.[a-z0-9-]+)*$" },
+              "b": { "type": "string", "pattern": "^D[0-2](\\.[a-z0-9-]+)*$" },
+              "relation": { "enum": ["equivalent", "narrower", "wider", "disjoint"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "issuer": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
         "hash": { "$ref": "#/$defs/hash" }
+      },
+      "additionalProperties": false
+    },
+    "taxonomyRef": {
+      "type": "object", "required": ["taxonomy_id", "version"],
+      "properties": {
+        "taxonomy_id": { "type": "string", "minLength": 1 },
+        "version": { "type": "integer", "minimum": 1 }
       },
       "additionalProperties": false
     },

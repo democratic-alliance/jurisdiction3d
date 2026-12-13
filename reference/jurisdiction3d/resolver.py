@@ -22,6 +22,7 @@ marked ``HARNESS:`` as in :mod:`jurisdiction3d.cascade`.
 import hashlib
 
 from . import applicability
+from . import taxonomy as taxonomy_mod
 from .cascade import canonical_bytes
 from .domains import SUFFICIENT_WEIGHTS, contains_D, is_sub
 
@@ -66,15 +67,38 @@ def freeze_snapshot(snapshot):
 # Predicates (§3, §5)
 # ---------------------------------------------------------------------------
 
-def region_contains(R_outer, R_inner):
-    """§3.2 ``region_contains``; ``Unknown`` containment counts as not contained."""
-    if not contains_D(R_outer.get("D", []), R_inner.get("D", [])):
+def region_contains(R_outer, R_inner, mappings=None):
+    """§3.2 ``region_contains``; ``Unknown`` containment counts as not contained.
+
+    When the two regions declare different taxonomy versions, D-containment
+    goes through the TaxonomyMapping record (§2.1, OI-2); an unmapped pair is
+    Unknown — fail-closed, not contained.
+    """
+    outer_ref = taxonomy_mod.taxonomy_ref(R_outer)
+    inner_ref = taxonomy_mod.taxonomy_ref(R_inner)
+    if outer_ref and inner_ref and outer_ref != inner_ref:
+        if taxonomy_mod.region_contains_cross(R_outer, R_inner,
+                                              taxonomy_mod.mapping_for(
+                                                  mappings, R_outer, R_inner)) \
+                is not True:
+            return False
+    elif not contains_D(R_outer.get("D", []), R_inner.get("D", [])):
         return False
     if applicability.contains(
             R_outer.get("S", {}).get("factor_condition"),
             R_inner.get("S", {}).get("factor_condition")) is not True:
         return False
     return set(R_inner.get("Sc", [])) <= set(R_outer.get("Sc", []))
+
+
+def cross_version_unmapped(R_outer, R_inner, mappings):
+    """True when the regions declare different taxonomy versions but no
+    TaxonomyMapping record covers the pair (fail-closed reason §2.1)."""
+    outer_ref = taxonomy_mod.taxonomy_ref(R_outer)
+    inner_ref = taxonomy_mod.taxonomy_ref(R_inner)
+    if not (outer_ref and inner_ref and outer_ref != inner_ref):
+        return False
+    return taxonomy_mod.mapping_for(mappings, R_outer, R_inner) is None
 
 
 def in_region(j, R):
@@ -105,7 +129,8 @@ def _interval_subset(inner, outer):
     return inner["to"] <= outer["to"]
 
 
-def valid_authority(authority, authorities, policy, seen=None, depth=0):
+def valid_authority(authority, authorities, policy, seen=None, depth=0,
+                    mappings=None):
     """§5.2 ``Valid(α)`` over record-shaped authorities. Returns (bool, reason|None)."""
     max_depth = policy.get("max_chain_depth", DEFAULT_MAX_CHAIN_DEPTH)
     if depth > max_depth:
@@ -132,7 +157,8 @@ def valid_authority(authority, authorities, policy, seen=None, depth=0):
     parent = next((a for a in authorities if a["id"] == authority.get("parent")), None)
     if parent is None:
         return False, "missing_parent"
-    if not region_contains(parent.get("region", {}), authority.get("region", {})):
+    if not region_contains(parent.get("region", {}), authority.get("region", {}),
+                           mappings):
         return False, "scope_escalation"
     if not set(authority.get("powers", [])) <= set(parent.get("powers", [])):
         return False, "power_escalation"
@@ -141,7 +167,8 @@ def valid_authority(authority, authorities, policy, seen=None, depth=0):
         return False, "validity_escalation"
     if authority.get("delegation_evidence_weight") not in SUFFICIENT_WEIGHTS:
         return False, "insufficient_evidence"
-    ok, reason = valid_authority(parent, authorities, policy, seen, depth + 1)
+    ok, reason = valid_authority(parent, authorities, policy, seen, depth + 1,
+                                 mappings)
     if not ok:
         return False, reason
     return True, None
@@ -149,14 +176,20 @@ def valid_authority(authority, authorities, policy, seen=None, depth=0):
 
 def competent(rule, snapshot, policy, trace=None):
     """§5.3 ``Competent(r)``: valid issuer chain and rule region within issuer region."""
+    mappings = snapshot.get("taxonomy_mappings")
     issuer = next((a for a in snapshot["authorities"]
                    if a["id"] == rule.get("issuer")), None)
     if issuer is None:
         return False, "missing_issuer"
-    ok, reason = valid_authority(issuer, snapshot["authorities"], policy)
+    ok, reason = valid_authority(issuer, snapshot["authorities"], policy,
+                                 mappings=mappings)
     if not ok:
         return False, "issuer_invalid:" + reason
-    if region_contains(issuer.get("region", {}), rule.get("region", {})) is not True:
+    if cross_version_unmapped(issuer.get("region", {}), rule.get("region", {}),
+                              mappings):
+        return False, "unmapped_taxonomy_versions"
+    if region_contains(issuer.get("region", {}), rule.get("region", {}),
+                       mappings) is not True:
         return False, "no_competence"
     return True, None
 

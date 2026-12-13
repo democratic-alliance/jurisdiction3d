@@ -1,6 +1,6 @@
 {
   "format": "jurisdiction3d-conformance-v1",
-  "spec_version": "0.3.1-draft",
+  "spec_version": "0.3.2-draft",
   "fixture_schema": "conformance.schema.json",
   "record_schema": "../schemas/jurisdiction3d.schema.json",
   "term_notes": {
@@ -829,6 +829,92 @@
       }
     },
     {
+      "id": "TV-35",
+      "operation": "resolve",
+      "input": {
+        "attestation_required": true,
+        "attestation": null
+      },
+      "expected": {
+        "result": "Open",
+        "reason": "missing_attestation"
+      }
+    },
+    {
+      "id": "TV-36",
+      "operation": "resolve",
+      "input": {
+        "attestation_required": true,
+        "attestation": {
+          "attested_by": "sub:officer-1",
+          "classifier_hash": "sha256:clf",
+          "projections_hash": "sha256:proj"
+        }
+      },
+      "expected": {
+        "result": "Resolved",
+        "applicable": []
+      }
+    },
+    {
+      "id": "TV-37",
+      "operation": "resolve",
+      "input": {
+        "phi0_record": {
+          "id": "phi0:1",
+          "version": 1,
+          "issuing_body": "obj:court",
+          "signed": false,
+          "body_ref": "ref:phi0-1"
+        }
+      },
+      "expected": {
+        "result": "Open",
+        "reason": "phi0_unavailable"
+      }
+    },
+    {
+      "id": "TV-38",
+      "operation": "resolve",
+      "input": {
+        "phi0_record": {
+          "id": "phi0:1",
+          "version": 1,
+          "issuing_body": "obj:court",
+          "signed": true,
+          "body_ref": "ref:phi0-1"
+        },
+        "rules": [
+          {
+            "id": "rule:x",
+            "violates_phi0": true
+          }
+        ]
+      },
+      "expected": {
+        "result": "Resolved",
+        "applicable": [],
+        "excluded": [
+          "rule:x"
+        ]
+      }
+    },
+    {
+      "id": "TV-39",
+      "operation": "resolve",
+      "input": {
+        "policy_record": {
+          "id": "policy:1",
+          "version": 1,
+          "signed": false
+        }
+      },
+      "expected": {
+        "result": "Open",
+        "reason": "policy_unavailable"
+      }
+    },
+    {
       "id": "TV-40",
       "operation": "resolve_reference_scenario",
       "input": {
@@ -901,46 +987,139 @@
       }
     },
     {
-      "id": "TV-35",
-      "operation": "resolve",
-      "input": { "attestation_required": true, "attestation": null },
-      "expected": { "result": "Open", "reason": "missing_attestation" }
-    },
-    {
-      "id": "TV-36",
-      "operation": "resolve",
-      "input": { "attestation_required": true, "attestation": { "attested_by": "sub:officer-1", "classifier_hash": "sha256:clf", "projections_hash": "sha256:proj" } },
-      "expected": { "result": "Resolved", "applicable": [] }
-    },
-    {
-      "id": "TV-37",
-      "operation": "resolve",
-      "input": { "phi0_record": { "id": "phi0:1", "version": 1, "issuing_body": "obj:court", "signed": false, "body_ref": "ref:phi0-1" } },
-      "expected": { "result": "Open", "reason": "phi0_unavailable" }
-    },
-    {
-      "id": "TV-38",
-      "operation": "resolve",
-      "input": { "phi0_record": { "id": "phi0:1", "version": 1, "issuing_body": "obj:court", "signed": true, "body_ref": "ref:phi0-1" }, "rules": [ { "id": "rule:x", "violates_phi0": true } ] },
-      "expected": { "result": "Resolved", "applicable": [], "excluded": ["rule:x"] }
-    },
-    {
-      "id": "TV-39",
-      "operation": "resolve",
-      "input": { "policy_record": { "id": "policy:1", "version": 1, "signed": false } },
-      "expected": { "result": "Open", "reason": "policy_unavailable" }
-    },
-    {
       "id": "TV-41",
       "operation": "resolve",
-      "input": { "policy_record": { "id": "policy:1", "version": 3, "signed": true, "change_log": [ { "version": 3, "summary": "tables", "approved_by": "obj:governing-body", "time": "2026-01-01T00:00:00Z" } ] } },
-      "expected": { "result": "Open", "reason": "policy_unapproved" }
+      "input": {
+        "policy_record": {
+          "id": "policy:1",
+          "version": 3,
+          "signed": true,
+          "change_log": [
+            {
+              "version": 3,
+              "summary": "tables",
+              "approved_by": "obj:governing-body",
+              "time": "2026-01-01T00:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "Open",
+        "reason": "policy_unapproved"
+      }
     },
     {
       "id": "TV-42",
       "operation": "resolve",
-      "input": { "as_of": "2026-06-01T00:00:00Z", "policy_record": { "id": "policy:1", "version": 3, "signed": true, "approval": { "approved_by": "obj:governing-body", "approval_evidence": ["ev:1"], "time": "2026-01-01T00:00:00Z" }, "validity": { "from": "2026-01-01T00:00:00Z", "to": "2026-02-01T00:00:00Z" }, "change_log": [ { "version": 3, "summary": "tables", "approved_by": "obj:governing-body", "time": "2026-01-01T00:00:00Z" } ] } },
-      "expected": { "result": "Open", "reason": "policy_not_in_force" }
+      "input": {
+        "as_of": "2026-06-01T00:00:00Z",
+        "policy_record": {
+          "id": "policy:1",
+          "version": 3,
+          "signed": true,
+          "approval": {
+            "approved_by": "obj:governing-body",
+            "approval_evidence": [
+              "ev:1"
+            ],
+            "time": "2026-01-01T00:00:00Z"
+          },
+          "validity": {
+            "from": "2026-01-01T00:00:00Z",
+            "to": "2026-02-01T00:00:00Z"
+          },
+          "change_log": [
+            {
+              "version": 3,
+              "summary": "tables",
+              "approved_by": "obj:governing-body",
+              "time": "2026-01-01T00:00:00Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "result": "Open",
+        "reason": "policy_not_in_force"
+      }
+    },
+    {
+      "id": "TV-43",
+      "operation": "region_contains",
+      "input": {
+        "outer": {
+          "D": [
+            "D2.finance"
+          ],
+          "taxonomy": {
+            "id": "j3d-core",
+            "version": 1
+          }
+        },
+        "inner": {
+          "D": [
+            "D2.finance"
+          ],
+          "taxonomy": {
+            "id": "j3d-core",
+            "version": 2
+          }
+        },
+        "mappings": [
+          {
+            "id": "map:j3d-core-1-2",
+            "version": 1,
+            "from": {
+              "taxonomy_id": "j3d-core",
+              "version": 1
+            },
+            "to": {
+              "taxonomy_id": "j3d-core",
+              "version": 2
+            },
+            "pairs": [
+              {
+                "a": "D2.finance",
+                "b": "D2.finance",
+                "relation": "equivalent"
+              }
+            ],
+            "issuer": "obj:taxonomy-steward"
+          }
+        ]
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "id": "TV-44",
+      "operation": "region_contains",
+      "input": {
+        "outer": {
+          "D": [
+            "D2.finance"
+          ],
+          "taxonomy": {
+            "id": "j3d-core",
+            "version": 1
+          }
+        },
+        "inner": {
+          "D": [
+            "D2.finance"
+          ],
+          "taxonomy": {
+            "id": "j3d-core",
+            "version": 2
+          }
+        }
+      },
+      "expected": {
+        "value": false,
+        "unknown": true
+      }
     }
   ]
 }

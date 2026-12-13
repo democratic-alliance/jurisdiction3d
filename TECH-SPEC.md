@@ -110,6 +110,49 @@ D2.finance        ⊑ D0                  false
 - A **root** Authority whose D component includes any `D0.*` path MUST carry a `d0_grant` reference: the evidence record of the legitimate normative process (statute, treaty, court order) that grants it. Without `d0_grant`, such an Authority is invalid. **[SD-1]**
 - D0 is not immunity from mandatory law. L1 may hold explicit D0 powers. The point is that D0 powers are never implicit.
 
+**Stewardship and cross-version mapping (§13.5, OI-2 — adopted).**
+
+1. **Steward.** Each taxonomy names its steward: a mapping authority
+   (`{ taxonomy_id, version, nodes[], issuer, hash, steward: "obj:…",
+   d0_grant_procedure: "ref:… | null" }`). The steward publishes mappings
+   between versions and maintains the `d0_grant` issuance procedure for the
+   `D0` branch (§13.2, SD-1). The steward decides identifiers; the steward
+   never decides legal questions.
+2. **Mapping record.** Cross-version containment is governed by a versioned,
+   signed `TaxonomyMapping`:
+
+```json
+{
+  "id": "map:…",
+  "version": 1,
+  "from": { "taxonomy_id": "…", "version": 1 },
+  "to":   { "taxonomy_id": "…", "version": 2 },
+  "pairs": [ { "a": "D2.finance", "b": "D2.finance", "relation": "equivalent" } ],
+  "issuer": "obj:…",
+  "hash": "sha256:…"
+}
+```
+
+   `relation ∈ { equivalent, narrower, wider, disjoint }`, where `a` sits in
+   the `from` taxonomy and `b` in the `to` taxonomy; `narrower` means
+   `a ⊑ b`. Containment across versions uses the mapping: `d ⊑ o` holds iff a
+   mapped pair relates them with `equivalent` or `narrower` (in either
+   orientation); a mapped `wider` or `disjoint` relation is a definite *not
+   contained*; an unmapped pair is `Unknown` — treated as not contained
+   (§3.1.4) and logged. Within one taxonomy version the prefix rules above
+   apply unchanged.
+3. **Compatibility policy.** Within a major version, changes are **additive
+   only**: a new taxonomy version MUST NOT redefine an existing `⊑` relation
+   between nodes that exist in both versions (it MAY add leaves and MUST NOT
+   reparent published nodes). A major version MAY redefine and MUST ship with
+   a mapping to its predecessor. A version that violates additivity is
+   unusable for containment against its predecessor: implementations return
+   `Unknown` rather than trust a redefined relation.
+4. **Stewardship governance.** Taxonomy and mapping records are published
+   under the §0.5 record rules and the §13.6 policy process (author, governing
+   body, publisher); the mapping authority per taxonomy is named in the
+   taxonomy record.
+
 ### 2.2 Axis S — App (applicability space)
 
 `S` is the set of contexts to which a norm applies. For machine checking, S MUST be given in **structured form**:
@@ -894,7 +937,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | P0 | OI-8 | Formal meaning and authority of Φ0 | Step 1 can exclude rules based on an undefined protected-core predicate | Define a typed Φ0 interface, evidence requirements, and fail-closed behavior; retain policy ownership outside the protocol | **Adopted** 2026-12-14 (§13.2) — `Phi0Record` implemented (TV-37, TV-38) |
 | P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | **Adopted** 2026-12-14 (§13.2, §13.6) — governance process implemented (TV-39, TV-41, TV-42) |
 | P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | **Direction adopted** 2026-12-14 (§13.5) — keep both axes; closes via T-6 |
-| P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | **Direction adopted** 2026-12-14 (§13.5) — `TaxonomyMapping` record lands before schema 1.0 |
+| P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | **Adopted and implemented** 2026-12-14 (§13.5) — `TaxonomyMapping` record, fail-closed unmapped pairs (TV-43, TV-44) |
 | P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | **Direction adopted** 2026-12-14 (§13.5) — forum-level `recognition_rules` lands before schema 1.0 |
 | P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | **Direction adopted** 2026-12-14 (§13.5) — L3 as Relationship kind; mapping lands before v1.0 |
 | P2 | OI-7 | Time as a fourth competence axis for retrospective cases | Current validity intervals handle time, but not time-indexed Region geometry | Keep `V` intervals for this version; collect retrospective cases and revisit for a later version | Open |
@@ -1213,6 +1256,21 @@ Compatibility: within a major version, changes are additive only — new leaves
 MUST NOT redefine an existing `⊑` relation between published nodes. A major
 version MAY redefine and MUST ship with a mapping. (d) The steward of the
 `D0` branch maintains the `d0_grant` issuance procedure required by SD-1.*
+
+**Implementation.** The reference implementation ships
+`jurisdiction3d.taxonomy`: `mapped_relation` resolves pairs in either
+orientation (`narrower` inverts to `wider`), `region_contains_cross` returns
+`True`/`False`/`Unknown` for cross-version D-containment, and
+`additive_compatible` detects the prefix-semantics form of a redefinition —
+removal of a published ancestor, which implicitly reparents surviving nodes.
+`region_contains`, `valid_authority` and `Competent` treat an unmapped
+cross-version pair as fail-closed (`Unknown` → not contained; `Competent`
+reports `unmapped_taxonomy_versions`). Regions declare their taxonomy as
+`"taxonomy": {"id": …, "version": n}`; snapshots carry an optional
+`taxonomy_mappings` list of `TaxonomyMapping` records ($def
+`taxonomyMapping` in the record schema). Conformance vectors TV-43 (mapped
+`equivalent`, cross-version containment holds) and TV-44 (unmapped pair →
+`Unknown`, fail-closed) pin the behaviour.
 
 #### OI-4 — Recognition procedure for an Authority
 

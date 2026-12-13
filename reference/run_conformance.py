@@ -14,10 +14,11 @@ import argparse
 import json
 import sys
 
-from jurisdiction3d import applicability, authority, cascade, domains, markets, scenario, schema
+from jurisdiction3d import applicability, authority, cascade, domains, markets, resolver, scenario, schema
 
 OPS = {
     "domain_contains": lambda inp: {"value": domains.contains_D(inp["outer"], inp["inner"])},
+    "region_contains": lambda inp: _region_contains(inp),
     "domain_intersect": lambda inp: _domain_intersect(inp),
     "authority_validity": lambda inp: authority.authority_validity(inp),
     "applicability_intersect": lambda inp: applicability.intersect_S(inp["left"], inp["right"]),
@@ -43,6 +44,17 @@ OPS.update(markets.OPERATIONS)
 def _domain_intersect(inp):
     result = domains.intersect_D(inp["left"], inp["right"])
     return {"domains": result, "empty": not result}
+
+
+def _region_contains(inp):
+    """§3.2 region containment; across taxonomy versions via TaxonomyMapping
+    (§2.1, OI-2). ``unknown`` marks the fail-closed unmapped pair."""
+    mappings = inp.get("mappings")
+    return {
+        "value": resolver.region_contains(inp["outer"], inp["inner"], mappings),
+        "unknown": resolver.cross_version_unmapped(inp["outer"], inp["inner"],
+                                                   mappings),
+    }
 
 
 def is_subset(expected, actual):
