@@ -1115,6 +1115,139 @@ into authority like SD-1/SD-4, and market policy tables should adopt the OI-3
 publication regime once it is normative. No separate decisions are required for
 the profile at this stage.
 
+### 13.5 P1 open items — what blocks a schema 1.0 freeze
+
+P0 items (§13.1–13.2) block a coherent normative resolver. The P1 items below
+block freezing the core data model for an interoperable production profile
+(schema 1.0). None of them changes resolver semantics; all of them change the
+record shapes that 1.0 would freeze, which is why they must be decided before
+that freeze, not after.
+
+| ID | Open issue | Proposed outcome |
+|---|---|---|
+| OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Adopt**: keep both axes; close via corpus test T-6 |
+| OI-2 | Domain taxonomy stewardship and cross-version mapping | **Adopt**: named steward, published mappings, additive compatibility |
+| OI-4 | Recognition procedure for an Authority | **Adopt**: forum-level `recognition_rules`; status never silently excludes |
+| OI-5 | Whether L3 is a normative layer or a Relationship type | **Adopt as amended**: L3 becomes a Relationship kind; λ shrinks to {1, 2, 4, 5} |
+
+Recommended order: OI-2 first (its mapping records are a prerequisite for
+interoperable 1.0 regions and it hosts the `d0_grant` issuance procedure from
+SD-1), then OI-4 (defines how forums accept authorities), then OI-5 (record
+migration), then OI-1 (closes with corpus evidence and freezes the Region
+shape).
+
+#### OI-1 — Whether applicability `S` and scale `Sc` are orthogonal
+
+**Status in the draft.** §2.2 defines `S` (subject classes plus a factor
+condition over the closed set K); §2.3 defines `Sc` as "the highest level at
+which a norm claims to act or is enforced", represented as a set of integers.
+§3.1.3 intersects them independently. Implementation task T-6 asks for a corpus
+test. A negative answer would force a core `Region` migration.
+
+**Analysis.** The two axes answer different questions and neither is derivable
+from the other:
+
+* Two rules can share the entire `S` (same subject classes, same connecting
+  factors) while claiming different scales — a municipal ordinance and a treaty
+  on the same subject matter for the same subjects differ only in `Sc`.
+* `Sc` is not derivable from `D` either: `D1.defence` covers both a global
+  defence treaty (`Sc = 3`) and a local procurement rule (`Sc = 1`).
+* Removing `Sc` would leave scale conflicts invisible to the cascade: the
+  specificity step (§6.3 step 5) compares `D` and `S` only, so a local rule
+  claiming global effect could win a pair it should not.
+
+The cost of keeping `Sc` is one additive set field whose intersection rule is
+plain set inclusion — cheap to carry, cheap to remove later if evidence ever
+supports it. The cost of removing it now is a migration of every published
+Region record if the corpus later shows independent scale variation.
+
+**Proposed adoption wording.** *Adopted. `S` and `Sc` are orthogonal axes of
+𝒥; scale is never derived from `D` or `S`. The `Region` shape is frozen with
+both axes for schema 1.0. OI-1 closes when the corpus test (T-6) publishes a
+corpus in which rules vary `Sc` independently of `D` and `S`; if no such corpus
+exists, the question reopens before the 1.0 freeze.*
+
+#### OI-2 — Domain taxonomy stewardship and cross-version mapping
+
+**Status in the draft.** §2.1 rule 3 makes a taxonomy a published, versioned
+artifact `{ taxonomy_id, version, nodes[], issuer, hash }` and requires an
+explicit published mapping for cross-version comparison; without it, the
+comparison is `Unknown` (fail-closed, §3.1.4). No steward, mapping format, or
+compatibility policy is named.
+
+**Analysis.** Fail-closed semantics make this issue acute: if two forums
+publish divergent `D2.finance` subtrees under different taxonomy versions,
+every cross-forum containment becomes `Unknown`, and the system blocks —
+correctly, but permanently, until someone maps the versions. Without a named
+steward and a published mapping format, that "someone" does not exist. The
+issue also hosts the `d0_grant` issuance procedure that SD-1 defers to it: the
+steward of the `D0` branch is the natural issuer of D0 grants.
+
+**Proposed adoption wording.** *Adopted. (a) Stewardship: a published
+governance process names a mapping authority per taxonomy and a compatibility
+policy; taxonomy records are signed and hashed under the §0.5 record rules.
+(b) Mapping: a versioned `TaxonomyMapping` record
+`{ id, version, from: {taxonomy_id, version}, to: {taxonomy_id, version},
+pairs: [{a, b, relation: equivalent | narrower | wider | disjoint}] }` governs
+cross-version containment; an unmapped pair remains `Unknown`. (c)
+Compatibility: within a major version, changes are additive only — new leaves
+MUST NOT redefine an existing `⊑` relation between published nodes. A major
+version MAY redefine and MUST ship with a mapping. (d) The steward of the
+`D0` branch maintains the `d0_grant` issuance procedure required by SD-1.*
+
+#### OI-4 — Recognition procedure for an Authority
+
+**Status in the draft.** §4.4 records `status ∈ {recognized,
+partially_recognized, disputed, effective_control_only}` and states that
+"Status and Gap are recorded, not adjudicated". §6.3 note 2 says rules from
+authorities with `status ≠ recognized` are not discarded automatically; they
+pass with a flag, and recognition is the forum's decision. What a forum does
+with that decision is undefined.
+
+**Analysis.** Two failure modes must be avoided at once. Hard-coding a
+universal recognition table would violate normative pluralism (invariant 6) —
+one forum's "disputed" is another's "recognized". Leaving the semantics empty
+makes `status` decorative: the flag would be written and then read by nobody.
+The resolution is to give forums a defined place to express their acceptance
+rules while the protocol itself records and flags, never decides.
+
+**Proposed adoption wording.** *Adopted. An Authority's `status` claim MUST
+reference status evidence (`status_evidence`, §4.7 shape). ForumPolicy gains a
+`recognition_rules` parameter: which statuses are admissible for which layers
+and powers, the required evidence weights, and the appeal route. Absent
+recognition rules, the default is permissive: every status passes the cascade
+with a Σ flag. A forum MAY restrict, never upgrade: recognition never extends
+an authority's `R_de_jure`, powers, or validity, and `effective_control_only`
+alone never satisfies the root evidence requirements of §5.2.*
+
+#### OI-5 — Whether L3 is a normative layer or a Relationship type
+
+**Status in the draft.** §1 lists λ3 "Religious/Ethical" as a stack layer;
+§4.2 carries `layer` on the Rule; §4.6 carries `kind` on the Relationship. The
+cascade uses λ only as "λ ≥ 2" (steps 2 and 7); no vector or rule depends on
+λ = 3 specifically. §12.2 requires choosing one canonical model and
+documenting the mapping before v1.0.
+
+**Analysis.** Layer λ answers "what kind of source of authority is it" — but
+religious and ethical codes typically bind not through an authority holding
+competence geometry, but through voluntary membership and consent. Forcing
+them into the layer model demands an issuing Authority with `R_de_jure` for
+what is in fact a relationship fact. The Relationship model already carries
+exactly what L3 needs: `kind`, consent evidence (§6.3 step 0, voluntary rules),
+and the collision clause (step 7). Demoting L3 to a Relationship kind loses
+nothing the cascade uses, and gains expressibility for norms whose only source
+of bindingness is the relationship itself.
+
+**Proposed adoption wording.** *Adopted as amended. L3 is a Relationship
+kind (`kind: "religious_ethical"` and siblings), not a normative layer. λ
+shrinks to `{1, 2, 4, 5}`; the value 3 is reserved and MUST NOT be assigned to
+new rules. Rules of ethical or religious character are issued by authorities
+at λ2 or λ5 under a Relationship of the corresponding kind, which carries the
+consent evidence and collision clause. Migration: a rule recorded with
+`layer: 3` maps to `layer: 2` plus the relationship kind; the mapping MUST be
+published before the schema 1.0 freeze. Conformance vectors are unaffected —
+none depends on λ = 3.*
+
 ---
 
 ## Appendix A — Worked containment example
