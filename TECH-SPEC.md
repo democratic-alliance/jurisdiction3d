@@ -2,11 +2,11 @@
 
 # DIA. Technical Specification
 
-**Version:** 0.3.3-draft    
+**Version:** 0.3.4-draft    
 **Organization:** [Democratic Alliance](https://github.com/democratic-alliance)       
 **Infrastructure:** Democratic International Architecture (DIA)         
 **Based on:** *Jurisdiction3D - Formal Model* v0.2, [DIA Stack](DIA.md), [Regulator Object](regulator.md), [DIA International Manifesto](README.md).            
-**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-2, OI-3, OI-4, OI-5, OI-6, OI-8 were adopted on 2026-12-14 (§13); OI-2, OI-4, OI-5 are implemented (§13.5). OI-1 remains open and blocks the schema 1.0 freeze.      
+**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-2, OI-3, OI-4, OI-5, OI-6, OI-8 were adopted on 2026-12-14 (§13) and implemented; OI-1 closed on the T-6 corpus evidence (§13.5). No P1 item blocks the schema 1.0 freeze (§13.5 checklist).      
 
 > **L0 defines the subject.
 > Jurisdiction constrains the action.
@@ -947,7 +947,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | P0 | OI-6 | Pairwise cascade transitivity and order dependence | Canonical pair order gives repeatability but can make outcomes depend on identifier order when pairwise preferences cycle | Prove confluence, restrict admissible policies, or return `Open` on cycles in the induced rule-preference graph | **Adopted** 2026-12-14 (§13.2) — cycle detection implemented (TV-31, TV-32) |
 | P0 | OI-8 | Formal meaning and authority of Φ0 | Step 1 can exclude rules based on an undefined protected-core predicate | Define a typed Φ0 interface, evidence requirements, and fail-closed behavior; retain policy ownership outside the protocol | **Adopted** 2026-12-14 (§13.2) — `Phi0Record` implemented (TV-37, TV-38) |
 | P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | **Adopted** 2026-12-14 (§13.2, §13.6) — governance process implemented (TV-39, TV-41, TV-42) |
-| P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | **Direction adopted** 2026-12-14 (§13.5) — keep both axes; closes via T-6 |
+| P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | **Closed** 2026-12-14 (§13.5) — corpus T-6 ORTHOGONAL; both axes frozen |
 | P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | **Adopted and implemented** 2026-12-14 (§13.5) — `TaxonomyMapping` record, fail-closed unmapped pairs (TV-43, TV-44) |
 | P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | **Adopted and implemented** 2026-12-14 (§13.5) — `recognition_rules` in ForumPolicy (TV-45, TV-46, TV-47) |
 | P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | **Adopted and implemented** 2026-12-14 (§13.5) — λ ∈ {1, 2, 4, 5}; L3 → `kind: "religious_ethical"` (TV-48, TV-49) |
@@ -962,7 +962,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) | Complete in `reference/` |
 | T-4 | Reference implementation of §6 with Σ output and snapshot hashing | Complete in `reference/` (§7 envelope with content hash; anchoring out of scope) |
 | T-5 | Define at least one concrete proof suite for P1–P3 | Open |
-| T-6 | Corpus test for OI-1 (`S`/`Sc` orthogonality) | Open |
+| T-6 | Corpus test for OI-1 (`S`/`Sc` orthogonality) | Complete: corpus in `test-vectors/corpus-t6.json`, checker `reference/corpus_t6.py` (verdict ORTHOGONAL, §13.5) |
 
 ---
 
@@ -1201,23 +1201,23 @@ and the reserved λ = 3), both fail-closed and Σ-logged. All of them change the
 record shapes that 1.0 freezes, which is why they had to be decided before
 that freeze, not after.
 
-*Revised 2026-12-14: OI-2, OI-4 and OI-5 are adopted **and implemented**;
-OI-1 is the only open item and blocks the freeze on its own.*
+*Revised 2026-12-14: OI-1, OI-2, OI-4 and OI-5 are all adopted and
+closed/implemented; no P1 item blocks the freeze any more.*
 
 | ID | Issue | Status | Outcome |
 |---|---|---|---|
-| OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Open** — closes via corpus test T-6 | Keep both axes; `Region` shape freezes with both; reopens only if no corpus varies `Sc` independently |
+| OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Closed** 2026-12-14 (corpus T-6) | Both axes retained; `Region` shape frozen with both; corpus varies `Sc` independently of `D` and `S` |
 | OI-2 | Domain taxonomy stewardship and cross-version mapping | **Implemented** (TV-43, TV-44) | Named steward, `TaxonomyMapping` records, additive compatibility, unmapped → `Unknown` |
 | OI-4 | Recognition procedure for an Authority | **Implemented** (TV-45, TV-46, TV-47) | Forum-level `recognition_rules`; status never silently excludes; `status_evidence` required |
 | OI-5 | Whether L3 is a normative layer or a Relationship type | **Implemented** (TV-48, TV-49) | L3 is a Relationship kind; λ = {1, 2, 4, 5}; published migration mapping |
 
 **Freeze checklist.** Schema 1.0 freezes when every condition below is met.
-F-1 and F-2 are the substantive blockers; F-3…F-6 are already satisfied or
-mechanical. OI-7 (P2, §12.2) stays deferred by design and is not a condition.
+F-2 is the only substantive blocker; F-3…F-5 are satisfied, F-6 is mechanical.
+OI-7 (P2, §12.2) stays deferred by design and is not a condition.
 
 | ID | Condition | Evidence | Status |
 |---|---|---|---|
-| F-1 | OI-1 closes: the T-6 corpus test publishes a corpus in which rules vary `Sc` independently of `D` and `S`; if no such corpus exists, the question reopens and `Sc` may be dropped before the freeze | published corpus + T-6 status → Complete (§12.3) | **Open** — the only substantive blocker |
+| F-1 | OI-1 closes: the T-6 corpus test publishes a corpus in which rules vary `Sc` independently of `D` and `S` | `test-vectors/corpus-t6.json` (16 real instruments, 3 minimal pairs, coverage 0–3) + `reference/corpus_t6.py` verdict ORTHOGONAL (§13.5) | **Done** 2026-12-14 |
 | F-2 | The `d0_grant` issuance procedure deferred to the D0 steward (OI-2d, SD-1) is published: who may issue a grant, the required evidence, and revocation | a normative subsection or referenced governance document | **Open** |
 | F-3 | The λ = 3 migration mapping is published (OI-5) | §4.6 kinds + `migrate_layer3` (§13.5, TV-49) | **Done** |
 | F-4 | Schemas cover every frozen record type and the conformance fixtures pin their behaviour | T-1, T-2 → Complete; TV-01…TV-49 plus the RM suite run 49/49 and 18/18 | **Done** |
@@ -1258,6 +1258,25 @@ Region record if the corpus later shows independent scale variation.
 both axes for schema 1.0. OI-1 closes when the corpus test (T-6) publishes a
 corpus in which rules vary `Sc` independently of `D` and `S`; if no such corpus
 exists, the question reopens before the 1.0 freeze.*
+
+**Corpus outcome (T-6, closed 2026-12-14).** The published corpus
+[`test-vectors/corpus-t6.json`](../test-vectors/corpus-t6.json) records 16
+real, citable instruments projected onto the three axes, with full coverage of
+scale levels 0–3. The checker (`reference/corpus_t6.py`, verdict
+**ORTHOGONAL**) finds three minimal pairs — norms with identical `D` and
+identical `S` but different claimed scale:
+
+* Convention 108+ (`Sc = 2`) vs the German BDSG (`Sc = 1`) — `D0.privacy`,
+  natural persons, `territory`;
+* MiCA (`Sc = 2`) vs NY BitLicense (`Sc = 1`) — `D2.finance.crypto`, legal
+  entities, establishment-or-territory;
+* ILO Convention 29 (`Sc = 3`) vs the Seattle Minimum Wage Ordinance
+  (`Sc = 1`) — `D2.labour`, natural persons, `territory`.
+
+It also finds same-scale pairs on different domains (e.g. Berne Convention vs
+the FATF Recommendations, both `Sc = 3`), so `Sc` determines neither `D` nor
+`S`. The corpus varies `Sc` independently of both axes: **OI-1 closes, `Sc` is
+retained, and the `Region` shape `D × S × Sc` is frozen for schema 1.0.**
 
 #### OI-2 — Domain taxonomy stewardship and cross-version mapping
 
