@@ -163,6 +163,82 @@
         "as_of": "2026-06-01T00:00:00Z"
       },
       "expected": { "result": "Open", "reason": "outcome_version_missing", "assume_valid": false }
+    },
+    {
+      "id": "RM-TV-12",
+      "operation": "lpr_selection",
+      "input": {
+        "eligible_lprs": ["obj:lpr-a", "obj:lpr-b"],
+        "selected_lpr": "obj:lpr-c",
+        "license_active": false,
+        "scope_matches": true
+      },
+      "expected": { "selection_effective": false, "reason": "provider_not_eligible", "active_selection_unchanged": true }
+    },
+    {
+      "id": "RM-TV-13",
+      "operation": "lpr_payment",
+      "input": {
+        "fee_basis": "fixed_published_fee",
+        "fee_disclosed_before_selection": true,
+        "payment_contingent_on_favorable_finding": true
+      },
+      "expected": { "payment_permitted": false, "finding": "outcome_contingent_payment", "independent_review_required": true }
+    },
+    {
+      "id": "RM-TV-14",
+      "operation": "poi_equivocation",
+      "input": {
+        "signer": "obj:lpr-a",
+        "sequence": 42,
+        "signed_event_hashes": ["sha256:aaa", "sha256:bbb"]
+      },
+      "expected": { "equivocation_detected": true, "both_events_preserved": true, "collusion_proven": false, "license_action": "requires_competent_authority_review" }
+    },
+    {
+      "id": "RM-TV-15",
+      "operation": "anti_collusion_signal",
+      "input": {
+        "lprs": ["obj:lpr-a", "obj:lpr-b"],
+        "risk_adjusted_pass_rates_nearly_identical": true,
+        "shared_clients_undisclosed": true,
+        "independent_audit_completed": false
+      },
+      "expected": { "investigation_triggered": true, "collusion_proven": false, "status": "Open" }
+    },
+    {
+      "id": "RM-TV-16",
+      "operation": "quality_sanction",
+      "input": {
+        "material_failure_found": true,
+        "finding_supported_by_independent_evidence": true,
+        "notice_and_response_complete": true,
+        "decision_issuer_is_competent_psa": true,
+        "poI_finality_satisfied": true
+      },
+      "expected": { "decision_recordable": true, "sanction_stage": "published_proportionate_stage", "protocol_imposes_sanction": false }
+    },
+    {
+      "id": "RM-TV-17",
+      "operation": "continuity_transfer",
+      "input": {
+        "outgoing_lpr_status": "revoked",
+        "successor_license_active": true,
+        "successor_scope_matches": true,
+        "transfer_snapshot_verified": true,
+        "pending_challenge_included": true
+      },
+      "expected": { "transfer_permitted": true, "pending_challenge_preserved": true, "compliance_deemed": false }
+    },
+    {
+      "id": "RM-TV-18",
+      "operation": "continuity_transfer",
+      "input": {
+        "outgoing_lpr_status": "suspended",
+        "successor_license_active": false,
+        "fallback_available": false
+      },
+      "expected": { "transfer_permitted": false, "result": "Open", "finding": "no_authorized_continuity_provider", "compliance_deemed": false }
     }
   ]
 }

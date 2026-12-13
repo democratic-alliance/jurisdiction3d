@@ -1,5 +1,5 @@
 # DIA Regulatory Markets
-### Concept and protocol specification — Draft 0.2.0
+### Concept and protocol specification — Draft 0.3.0
 
 [Jurisdiction3D](README.md) | [DIA Stack](DIA.md) | [DIA Regulator](regulator.md) | [Tech Spec](TECH-SPEC.md)
 
@@ -160,7 +160,72 @@ Where full separation is impracticable, the scheme documents safeguards, disclos
 
 No LPR may determine its own license status, conclusively adjudicate challenges to its own work without independent review, or change public outcomes through private service terms.
 
-## 8. AI-specific service expectations
+## 8. Regulatory-market rules using UGODAI Proof of Invariant
+
+This section defines a proposed **PoI application profile** for the market rules in this document. UGODAI Proof of Invariant (PoI) is a structural verification protocol for causal-DAG ledgers. It can support verifiable event history, equivocation evidence, deterministic ordering, and conditional finality. It does not independently establish that an LPR is competent, that market participants colluded, or that a regulatory outcome is substantively correct. Those findings require evidence and a competent review authority.
+
+The market ledger records signed proposals and events. A proposal is not effective until it passes the applicable authorization and finality conditions. The scheme declares its validator set, quorum, signing-key ownership, event types, finality conditions, and emergency procedures. PoI validators order and attest ledger events; they do not thereby receive licensing, adjudication, or enforcement authority.
+
+### 8.1 Rule RM-1 — Eligible and contestable selection
+
+1. The PSA publishes the eligible LPR set for each scheme version and scope, with verifiable active license records.
+2. The RE selects an LPR only from that set. The selection event identifies the RE, scheme and scope, selected LPR, service version, effective time, and disclosed affiliations or conflicts.
+3. The selection is entered in the PoI ledger and becomes effective only after the scheme's declared finality condition. Competing selections for the same RE, scope, and validity interval are resolved by deterministic ledger order; an unresolved conflict is `Open` and cannot silently replace the active selection.
+4. An RE may switch providers at renewal or for a published cause, subject to a defined transition period. The PSA may direct temporary assignment when no eligible provider is available. Switching does not erase earlier assessments, challenges, or responsibility.
+5. An RE may not select an inactive, suspended, out-of-scope, or unrecognized LPR. Any permitted affiliated-provider selection requires disclosure and independent review.
+
+### 8.2 Rule RM-2 — Payment independence
+
+1. The RE owes the published service fee, but payment must not depend on a favorable finding, certification, risk score, or enforcement outcome.
+2. The scheme uses a declared payment arrangement: a fixed published fee, a fee schedule tied to verifiable service units, or a pooled clearing mechanism. Any variable element must be independent of assessment results and disclosed before selection.
+3. Payments, refunds, credits, and fee changes are separately recorded as signed events. An undisclosed material payment or outcome-contingent term triggers independent conflict review.
+4. An LPR may not withhold or alter findings because of a fee dispute. The scheme defines escrow, collection, or public fallback arrangements for disputed fees.
+5. The payer, recipient, beneficial ownership, service period, and fee schedule are available to the PSA and independent auditor. Public disclosure may be aggregated or redacted where law requires, without preventing authorized verification.
+
+### 8.3 Rule RM-3 — Anti-collusion and anti-race-to-the-bottom controls
+
+1. LPRs in a scheme are assessed against the same public outcome definitions and minimum evidence requirements for equivalent scopes. An LPR may innovate on methods but may not lower the public threshold.
+2. The PSA compares risk-adjusted performance, audit findings, false-assurance and missed-event rates, complaints, remediation, and conflicts across LPRs. Metrics and limitations are published with context to prevent simple league-table gaming.
+3. Signals such as coordinated fee movements, undisclosed shared ownership or clients, implausibly uniform pass rates, selective exclusion of difficult cases, or reciprocal leniency trigger independent investigation. Signals are leads, not proof of collusion.
+4. LPRs and validators preserve relevant signed records and cooperate with lawful audits. Deliberate deletion, backdating, unauthorized sequence forks, or concealment of a material conflict is a separate breach.
+5. The PSA may use independent sampling, rotating auditors, separation of commercial and assessment staff, concentration limits, and common test suites. No RE may purchase a weaker public standard.
+6. PoI equivocation detection may prove that a key signed conflicting events for the same sequence. It preserves both events as evidence. It does not prove cartel conduct, intent, or substantive misconduct; the designated authority determines the consequence.
+
+### 8.4 Rule RM-4 — Quality failure and graduated consequences
+
+1. Before licensing, the PSA defines material failure thresholds, evidence standards, notice, response time, remediation, appeal, and emergency suspension criteria.
+2. Where risk permits, poor performance proceeds through proportionate stages: corrective-action order; enhanced monitoring and independent re-audit; restriction of scope or new assignments; suspension; and revocation. Serious or imminent risks may justify an interim restriction under the published procedure.
+3. Each stage is a versioned, reasoned decision issued by the competent PSA or review authority. PoI may order and verify the record; it cannot itself decide that quality is inadequate or impose a legal sanction.
+4. Decisions identify affected schemes, scopes, clients, pending work, evidence, effective time, review route, and transition direction. Challenges and dissenting attestations remain linked to the record.
+5. An LPR may not erase or rewrite prior reports after an adverse finding. Corrections are appended with provenance and links to superseded records.
+
+### 8.5 Rule RM-5 — Continuity after suspension, revocation, or exit
+
+1. Each LPR maintains an approved exit and continuity plan, including records inventory, secure export format, client notice, open-case status, subcontractor dependencies, and tested transfer procedures.
+2. The scheme designates a PSA continuity officer and a prequalified backup pool or temporary public service. On suspension, revocation, insolvency, or material outage, the PSA records the event and assigns affected REs to an eligible successor or temporary arrangement.
+3. The continuity transition is a new signed event linked to prior coverage and license records. PoI finality preserves the order of status change, notice, transfer, and acceptance; it does not make an unauthorized successor eligible.
+4. The outgoing LPR preserves records and securely transfers only information needed for continuity, subject to law, confidentiality, and data minimization. A verifiable snapshot and transfer receipt are recorded; disputes about completeness remain open for review.
+5. Pending assessments, incidents, corrective actions, deadlines, and challenges transfer with status and provenance. An incomplete record is not treated as a passed assessment.
+6. If no eligible successor is immediately available, the PSA activates the published fallback and informs affected REs of temporary constraints. The gap does not create deemed compliance or authorize an unlicensed provider to act as regulator.
+
+### 8.6 PoI guarantees and limits
+
+PoI can support structural validation of causal-DAG events, detection of equivocation by a signing key, deterministic ordering and execution for the same committed inputs, and conditional finality under declared quorum and checkpoint rules. The scheme must separately address validator independence, quorum capture, key compromise and rotation, data availability, censorship, privacy, and emergency recovery. A finalized record proves what the protocol finalized under its assumptions; it does not prove the truth of an off-ledger claim or the legitimacy of a policy.
+
+### 8.7 Cryptographic mechanisms and what they prove
+
+| Mechanism | Useful evidence | Does not establish by itself |
+|---|---|---|
+| Digital signatures + PoI equivocation guard | Which key signed which event; conflicting events signed for the same sequence; event provenance | Who controlled a compromised key; why the signer acted; collusion among parties who never equivocated |
+| Hash commitments + Merkle inclusion/consistency proofs | That a record was committed by a stated time and that a published log is consistent with prior checkpoints | That the committed record is true or complete at source |
+| Threshold signatures / quorum certificates | That the declared threshold of keys approved a state transition | Independence or honesty of the signers; whether a captured quorum made a substantively sound decision |
+| Verifiable random functions (VRFs) | Unpredictable, publicly verifiable audit-sample or rotation selection under a committed key and input | That the sample is representative unless the sampling design is sound; that the audited work is good |
+| Zero-knowledge proofs / verifiable computation | That a precisely encoded predicate or computation over committed inputs was satisfied, while limiting disclosure | That inputs are truthful, the predicate captures the right policy goal, or the metric is normatively adequate |
+| Secure multiparty computation (MPC) | Aggregate fee, performance, or concentration statistics across parties without exposing all raw data, under stated adversary assumptions | Truthfulness of submitted data; collusion beyond the protocol's corruption threshold; legal intent |
+
+Potential collusion indicators—such as synchronized fee changes, anomalous pass-rate convergence, related ownership, or repeated reciprocal decisions—come from statistical and network analysis of signed and independently sourced data. They are **investigation triggers**, not cryptographic proof of an agreement. Determining regulatory quality likewise requires predeclared outcome criteria, representative and independent testing, uncertainty reporting, case-mix adjustment, incident and complaint review, and a reasoned decision by the competent authority. Cryptographic proofs can make the inputs, method version, and calculation auditable; they cannot choose the right criteria or certify the underlying data's truth.
+
+## 9. AI-specific service expectations
 
 For AI-related schemes, the PSA chooses the legally relevant outcomes. Depending on the scheme, an LPR may assess or monitor:
 
@@ -174,7 +239,7 @@ For AI-related schemes, the PSA chooses the legally relevant outcomes. Depending
 
 The list is illustrative, not a universal standard. The LPR must state when a test is not valid for a use context or population. AI tools used by an LPR may assist analysis, but their outputs remain evidence or computation records; a legally consequential decision must be attributable to an authorized decision-maker and remain reviewable.
 
-## 9. Cross-jurisdiction operation
+## 10. Cross-jurisdiction operation
 
 An LPR may operate in more than one jurisdiction only where each relevant forum recognizes its authority for the stated scope. A license issued by one PSA does not automatically create authority elsewhere.
 
@@ -187,7 +252,7 @@ Jurisdictions may:
 
 Recognition records identify the recognizing authority, source, scope, conditions, validity, and route for withdrawal or challenge. Recognition of an assessment is not necessarily recognition of every rule or decision made by the originating LPR.
 
-## 10. Mapping to Jurisdiction3D
+## 11. Mapping to Jurisdiction3D
 
 This section is a conceptual mapping. It does not extend the current schema automatically.
 
@@ -205,10 +270,11 @@ This section is a conceptual mapping. It does not extend the current schema auto
 | Audit and review | Evidence, `Challenge`, review mechanism, and versioned decisions |
 | Mutual recognition | Recognition `Authority` and evidence scoped to a receiving forum |
 | Market integrity data | Proposed reporting records for concentration, conflicts, continuity, outcomes, and complaints |
+| PoI ordering and equivocation evidence | Signed causal-DAG deltas, deterministic ordering, equivocation evidence, conditional finality; profile extension, not current Jurisdiction3D schema |
 
 The current technical draft already provides useful foundations: authority source, scope, validity, powers, limits, review mechanism, immutable versioning, evidence, decisions, and challenge. It does not yet define a regulatory-market scheme, a license application lifecycle, outcome metrics, provider selection, market-integrity controls, or mutual-recognition protocol. Those need separate design and, if adopted, schema and conformance work.
 
-## 11. Minimum records for an interoperable implementation
+## 12. Minimum records for an interoperable implementation
 
 An implementation should be able to publish or reference at least:
 
@@ -224,7 +290,7 @@ An implementation should be able to publish or reference at least:
 
 Public disclosure and confidential evidence are separate concerns. An implementation should support selective disclosure while allowing the competent authority or reviewer to obtain information required by law.
 
-## 12. Safeguards against market failure
+## 13. Safeguards against market failure
 
 The public scheme should assess and mitigate at least:
 
@@ -240,7 +306,7 @@ The public scheme should assess and mitigate at least:
 
 These safeguards are policy requirements for a scheme, not guarantees produced by the protocol.
 
-## 13. Conformance questions
+## 14. Conformance questions
 
 A scheme claiming conformance with this draft should be able to answer and evidence:
 
@@ -259,7 +325,7 @@ A scheme claiming conformance with this draft should be able to answer and evide
 
 Failure to provide a record should be reported as a gap or unknown, not silently treated as proof of compliance or non-compliance. The competent forum determines the legal consequence.
 
-## 14. Regulatory-market test vectors
+## 15. Regulatory-market test vectors
 
 The profile vectors are stored in [`test-vectors/regulatory-markets.json`](test-vectors/regulatory-markets.json). They use the same `id` / `operation` / `input` / `expected` convention as the Jurisdiction3D conformance vectors, but exercise regulatory-market rules proposed in this document. They are **design vectors**, not executable claims about the current JSON Schema or resolver. Inputs are abstract profile records; where a behavior depends on forum policy, that policy assumption is included in the vector.
 
@@ -274,8 +340,9 @@ The vectors cover:
 - challenge and independent review;
 - jurisdiction-specific mutual recognition;
 - behavior when required public policy inputs are absent.
+- selection, outcome-independent payment, equivocation handling, graduated consequences, and continuity transitions under the PoI application profile.
 
-## 15. Open design decisions
+## 16. Open design decisions
 
 The following require policy and technical decisions before a normative protocol profile can be issued:
 
@@ -293,12 +360,13 @@ The following require policy and technical decisions before a normative protocol
 
 Until resolved, implementations must not infer a universal answer from this draft.
 
-## 16. Relationship to existing DIA documents
+## 17. Relationship to existing DIA documents
 
 - [README.md](README.md) supplies the manifesto principles and normative vocabulary.
 - [DIA.md](DIA.md) describes the broader architecture and institutional principles.
 - [regulator.md](regulator.md) defines the regulator as an authority-bearing Object with explicit scope and source.
 - [TECH-SPEC.md](TECH-SPEC.md) defines the current machine-readable draft and algorithms.
+- [UGODAI Proof of Invariant](https://github.com/ugodai/invariant) describes the causal-DAG verification protocol referenced by the proposed market profile.
 
 This document adds an application model for a market of licensed private regulators. It does not amend the normative meaning of existing fields. Any future schema change should be made in `TECH-SPEC.md`, the JSON Schema, and conformance vectors together.
 
