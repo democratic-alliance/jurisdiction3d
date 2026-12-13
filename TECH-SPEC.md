@@ -6,7 +6,7 @@
 **Organization:** [Democratic Alliance](https://github.com/democratic-alliance)       
 **Infrastructure:** Democratic International Architecture (DIA)         
 **Based on:** *Jurisdiction3D - Formal Model* v0.2, [DIA Stack](DIA.md), [Regulator Object](regulator.md), [DIA International Manifesto](README.md).            
-**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-3, OI-6, OI-8 were adopted on 2026-12-14 (§13); the P1 directions of §13.5 are adopted for the schema 1.0 work.      
+**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-2, OI-3, OI-4, OI-5, OI-6, OI-8 were adopted on 2026-12-14 (§13); OI-2, OI-4, OI-5 are implemented (§13.5). OI-1 remains open and blocks the schema 1.0 freeze.      
 
 > **L0 defines the subject.
 > Jurisdiction constrains the action.
@@ -958,7 +958,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | ID | Task | Status |
 |---|---|---|
 | T-1 | Complete standalone JSON Schemas for all record types | Complete in `schemas/jurisdiction3d.schema.json` |
-| T-2 | Machine-readable fixtures for TV-01…TV-39 and TV-40 | Complete in `test-vectors/conformance.json` |
+| T-2 | Machine-readable fixtures for TV-01…TV-49 | Complete in `test-vectors/conformance.json` |
 | T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) | Complete in `reference/` |
 | T-4 | Reference implementation of §6 with Σ output and snapshot hashing | Complete in `reference/` (§7 envelope with content hash; anchoring out of scope) |
 | T-5 | Define at least one concrete proof suite for P1–P3 | Open |
@@ -1211,10 +1211,22 @@ OI-1 is the only open item and blocks the freeze on its own.*
 | OI-4 | Recognition procedure for an Authority | **Implemented** (TV-45, TV-46, TV-47) | Forum-level `recognition_rules`; status never silently excludes; `status_evidence` required |
 | OI-5 | Whether L3 is a normative layer or a Relationship type | **Implemented** (TV-48, TV-49) | L3 is a Relationship kind; λ = {1, 2, 4, 5}; published migration mapping |
 
-**Freeze checklist.** Schema 1.0 can freeze when (a) OI-1 closes with the T-6
-corpus evidence, and (b) the `d0_grant` issuance procedure deferred to the D0
-steward (OI-2d) is published. OI-7 (P2, §12.2) stays deferred by design and
-does not block the freeze.
+**Freeze checklist.** Schema 1.0 freezes when every condition below is met.
+F-1 and F-2 are the substantive blockers; F-3…F-6 are already satisfied or
+mechanical. OI-7 (P2, §12.2) stays deferred by design and is not a condition.
+
+| ID | Condition | Evidence | Status |
+|---|---|---|---|
+| F-1 | OI-1 closes: the T-6 corpus test publishes a corpus in which rules vary `Sc` independently of `D` and `S`; if no such corpus exists, the question reopens and `Sc` may be dropped before the freeze | published corpus + T-6 status → Complete (§12.3) | **Open** — the only substantive blocker |
+| F-2 | The `d0_grant` issuance procedure deferred to the D0 steward (OI-2d, SD-1) is published: who may issue a grant, the required evidence, and revocation | a normative subsection or referenced governance document | **Open** |
+| F-3 | The λ = 3 migration mapping is published (OI-5) | §4.6 kinds + `migrate_layer3` (§13.5, TV-49) | **Done** |
+| F-4 | Schemas cover every frozen record type and the conformance fixtures pin their behaviour | T-1, T-2 → Complete; TV-01…TV-49 plus the RM suite run 49/49 and 18/18 | **Done** |
+| F-5 | Reference implementation matches the frozen schema (record shapes, reserved values, fail-closed reasons) | T-3, T-4 → Complete; unit suite green | **Done** — re-run at the freeze commit |
+| F-6 | The freeze is approved: the schema document is stamped 1.0, this spec's Status line leaves *draft*, and the approval is recorded per the §13.6 change-control practice | freeze commit + approval evidence (`ev:…`) | **Open** — mechanical, after F-1 and F-2 |
+
+T-5 (a concrete proof suite for P1–P3) is not a schema-freeze condition — it
+proves model properties, not record shapes — but it must complete before the
+specification as a whole leaves draft status.
 
 #### OI-1 — Whether applicability `S` and scale `Sc` are orthogonal
 
