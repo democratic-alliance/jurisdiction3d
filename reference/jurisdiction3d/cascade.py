@@ -14,6 +14,7 @@ HARNESS choices (fixture mechanics, not spec semantics):
 import json
 
 from .domains import contains_D
+from .d0grant import validate as validate_d0_grant
 from .recognition import admissible as recognition_admissible
 from .recognition import status_evidence_ok, status_flag
 
@@ -271,6 +272,14 @@ def resolve(input_data, trace=None):
         ok = recognition_admissible(status, rec.get("policy"),
                                     rec.get("layer"), rec.get("powers") or [])
         return {"admissible": ok, "flag": status_flag(status), "reason": None}
+
+    if "d0_grant_check" in input_data:
+        # §5.2.1 (OI-2d, SD-1): fail-closed validation of a D0Grant record.
+        check = input_data["d0_grant_check"]
+        ok, reason = validate_d0_grant(check.get("grant"),
+                                       check.get("authority") or {},
+                                       check.get("as_of"))
+        return {"valid": ok, "reason": reason}
 
     if "layer_check" in input_data:
         # OI-5 (§13.5): λ = 3 is reserved — L3 is a Relationship kind.

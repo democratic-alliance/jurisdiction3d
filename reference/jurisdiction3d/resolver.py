@@ -22,6 +22,7 @@ marked ``HARNESS:`` as in :mod:`jurisdiction3d.cascade`.
 import hashlib
 
 from . import applicability
+from . import d0grant as d0grant_mod
 from . import recognition as recognition_mod
 from . import taxonomy as taxonomy_mod
 from .cascade import canonical_bytes
@@ -131,7 +132,7 @@ def _interval_subset(inner, outer):
 
 
 def valid_authority(authority, authorities, policy, seen=None, depth=0,
-                    mappings=None):
+                    mappings=None, as_of=None):
     """§5.2 ``Valid(α)`` over record-shaped authorities. Returns (bool, reason|None)."""
     max_depth = policy.get("max_chain_depth", DEFAULT_MAX_CHAIN_DEPTH)
     if depth > max_depth:
@@ -155,8 +156,14 @@ def valid_authority(authority, authorities, policy, seen=None, depth=0,
             return False, "insufficient_evidence"
         region_D = authority.get("region", {}).get("D", [])
         needs_grant = any(d == D0_PREFIX or d.startswith(D0_PREFIX + ".") for d in region_D)
-        if needs_grant and authority.get("d0_grant") is None:
-            return False, "missing_d0_grant"
+        if needs_grant:
+            # SD-1 + §5.2.1 (OI-2d): the grant MUST be a valid D0Grant record.
+            grant = authority.get("d0_grant")
+            if grant is None:
+                return False, "missing_d0_grant"
+            ok, reason = d0grant_mod.validate(grant, authority, as_of)
+            if not ok:
+                return False, reason
         return True, None
 
     parent = next((a for a in authorities if a["id"] == authority.get("parent")), None)
@@ -173,7 +180,7 @@ def valid_authority(authority, authorities, policy, seen=None, depth=0,
     if authority.get("delegation_evidence_weight") not in SUFFICIENT_WEIGHTS:
         return False, "insufficient_evidence"
     ok, reason = valid_authority(parent, authorities, policy, seen, depth + 1,
-                                 mappings)
+                                 mappings, as_of)
     if not ok:
         return False, reason
     return True, None
@@ -187,7 +194,7 @@ def competent(rule, snapshot, policy, trace=None):
     if issuer is None:
         return False, "missing_issuer"
     ok, reason = valid_authority(issuer, snapshot["authorities"], policy,
-                                 mappings=mappings)
+                                 mappings=mappings, as_of=snapshot.get("as_of"))
     if not ok:
         return False, "issuer_invalid:" + reason
     if cross_version_unmapped(issuer.get("region", {}), rule.get("region", {}),

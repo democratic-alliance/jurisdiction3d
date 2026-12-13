@@ -168,7 +168,7 @@
         "status": { "enum": ["recognized", "partially_recognized", "disputed", "effective_control_only"] },
         "status_evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "uniqueItems": true },
         "review_mechanism": { "type": ["string", "null"] },
-        "d0_grant": { "oneOf": [{ "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, { "type": "null" }] },
+        "d0_grant": { "oneOf": [{ "$ref": "#/$defs/d0Grant" }, { "type": "null" }] },
         "provenance_hash": { "$ref": "#/$defs/hash" }
       },
       "additionalProperties": false
@@ -293,7 +293,28 @@
           "additionalProperties": false
         },
         "hash": { "$ref": "#/$defs/hash" },
-        "taxonomy_mappings": { "type": "array", "items": { "$ref": "#/$defs/taxonomyMapping" } }
+        "taxonomy_mappings": { "type": "array", "items": { "$ref": "#/$defs/taxonomyMapping" } },
+        "d0_grants": { "type": "array", "items": { "$ref": "#/$defs/d0Grant" } }
+      },
+      "additionalProperties": false
+    },
+    "d0Grant": {
+      "type": "object",
+      "required": ["id", "version", "lifecycle", "grantee", "taxonomy", "domains", "basis", "basis_evidence", "approved_by", "approval_evidence", "validity", "hash"],
+      "properties": {
+        "id": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^grant:" }] },
+        "version": { "type": "integer", "minimum": 1 },
+        "lifecycle": { "enum": ["draft", "approved", "active", "superseded", "revoked"] },
+        "grantee": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^auth:" }] },
+        "taxonomy": { "$ref": "#/$defs/taxonomyRef" },
+        "domains": { "type": "array", "items": { "type": "string", "pattern": "^D0(\\.[a-z0-9-]+)*$" }, "minItems": 1, "uniqueItems": true },
+        "basis": { "enum": ["statute", "treaty", "court_order"] },
+        "basis_evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "minItems": 1, "uniqueItems": true },
+        "approved_by": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^obj:" }] },
+        "approval_evidence": { "type": "array", "items": { "allOf": [{ "$ref": "#/$defs/id" }, { "pattern": "^ev:" }] }, "minItems": 1, "uniqueItems": true },
+        "validity": { "$ref": "#/$defs/interval" },
+        "change_log": { "type": "array" },
+        "hash": { "$ref": "#/$defs/hash" }
       },
       "additionalProperties": false
     },

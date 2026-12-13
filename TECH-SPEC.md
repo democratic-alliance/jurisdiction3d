@@ -2,11 +2,11 @@
 
 # DIA. Technical Specification
 
-**Version:** 0.3.4-draft    
+**Version:** 0.3.5-draft    
 **Organization:** [Democratic Alliance](https://github.com/democratic-alliance)       
 **Infrastructure:** Democratic International Architecture (DIA)         
 **Based on:** *Jurisdiction3D - Formal Model* v0.2, [DIA Stack](DIA.md), [Regulator Object](regulator.md), [DIA International Manifesto](README.md).            
-**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-2, OI-3, OI-4, OI-5, OI-6, OI-8 were adopted on 2026-12-14 (§13) and implemented; OI-1 closed on the T-6 corpus evidence (§13.5). No P1 item blocks the schema 1.0 freeze (§13.5 checklist).      
+**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-1…OI-6, OI-8 were adopted on 2026-12-14 (§13) and implemented/closed; the D0 grant procedure is published (§5.2.1). No P1 item blocks the schema 1.0 freeze (§13.5 checklist).      
 
 > **L0 defines the subject.
 > Jurisdiction constrains the action.
@@ -116,7 +116,7 @@ D2.finance        ⊑ D0                  false
    (`{ taxonomy_id, version, nodes[], issuer, hash, steward: "obj:…",
    d0_grant_procedure: "ref:… | null" }`). The steward publishes mappings
    between versions and maintains the `d0_grant` issuance procedure for the
-   `D0` branch (§13.2, SD-1). The steward decides identifiers; the steward
+   `D0` branch (§5.2.1; §13.2, SD-1). The steward decides identifiers; the steward
    never decides legal questions.
 2. **Mapping record.** Cross-version containment is governed by a versioned,
    signed `TaxonomyMapping`:
@@ -546,6 +546,70 @@ root_ok(α) ⇔ α.source ∈ ForumPolicy.root_sources
 - Cycle in the parent chain → `Valid = False`, logged.
 - Chain depth limit: forum policy, default 16.
 
+#### 5.2.1 The D0 grant procedure (§13.5, OI-2d)
+
+`d0_grant` carries a **D0Grant record** — a versioned, signed record under the
+§0.5 rules. The field is no longer a bare evidence reference; see the
+migration note below.
+
+```json
+{
+  "id": "grant:d0:…",
+  "version": 2,
+  "lifecycle": "draft | approved | active | superseded | revoked",
+  "grantee": "auth:…",
+  "taxonomy": { "taxonomy_id": "…", "version": n },
+  "domains": ["D0.privacy", "D0.bodily-integrity"],
+  "basis": "statute | treaty | court_order",
+  "basis_evidence": ["ev:…"],
+  "approved_by": "obj:…",
+  "approval_evidence": ["ev:…"],
+  "validity": { "from": "…", "to": "… | null" },
+  "change_log": [ { "version": 2, "summary": "…", "time": "…" } ],
+  "hash": "sha256:…"
+}
+```
+
+**Who may issue.** The **steward of the `D0` branch** of the taxonomy version
+the grantee's Region references (§2.1 rule 1 — the taxonomy record's
+`steward: "obj:…"`). The steward issues; the steward never decides legal
+questions: the grant only certifies that the named legitimate normative
+process exists.
+
+**Required evidence.** `basis` names the legitimate normative process —
+`statute`, `treaty`, or `court_order`, the same closed set as the §5.2 root
+sources — and `basis_evidence` MUST contain at least one §4.7 record with
+`weight_class ∈ {cryptographic, institutional}`. Approval by the steward is
+recorded in `approved_by`/`approval_evidence` (the §13.6 lifecycle applies:
+`draft` is never read; `active` is the only state a resolver treats as
+available; `superseded`/`revoked` are unavailable).
+
+**Revocation.** A grant is revoked or narrowed by publishing a new immutable
+version with `lifecycle: "revoked"` (or a narrower `domains` list as a new
+`active` version). Revocation MAY be urgent but MUST be a signed, anchored
+record — never a silent edit (§13.6.4). Revocation never invalidates past
+resolutions; it binds from its `validity.from` (or revocation time) forward.
+
+**Resolver checks (fail-closed, in order).** A root Authority with D0
+competence is `Valid` only if its grant passes:
+
+1. `lifecycle = active` → else `d0_grant_unavailable`;
+2. `grantee` names the Authority → else `d0_grant_mismatch`;
+3. every `D0.*` path in `R(α).D` is covered by `domains` (`d ⊑ g`) → else
+   `d0_grant_scope_mismatch`;
+4. `as_of` ∈ `validity` → else `d0_grant_not_in_force`;
+5. `basis` ∈ {statute, treaty, court_order} with sufficient
+   `basis_evidence` → else `d0_grant_unsupported`.
+
+Every failure is `Valid = False` with the reason logged to Σ. A resolver
+MUST NOT fall back to treating a bare evidence reference as a grant.
+
+**Migration.** Records that carry `"d0_grant": "ev:…"` (a bare reference)
+MUST migrate to the record form before the schema 1.0 freeze; the reference
+implementation treats a non-record value as fail-closed
+(`d0_grant_malformed`). Snapshots MAY carry a `d0_grants` list of the
+records they resolve against.
+
 ### 5.3 Rule competence
 
 `Competent(r)` as in §4.5. Rules with `Competent = False` are *excluded* at cascade step 0 and logged with their reason.
@@ -932,7 +996,7 @@ item stands between "proposed" and "adopted".
 
 | ID | Proposal | Blocking impact | Status |
 |---|---|---|---|
-| SD-1 | Root Authorities with D0 competence require `d0_grant` | P0: authority validation semantics | **Adopted** 2026-12-14 (§13.2) — implemented in `reference/` |
+| SD-1 | Root Authorities with D0 competence require `d0_grant` | P0: authority validation semantics | **Adopted** 2026-12-14 (§13.2) — implemented in `reference/`; the D0Grant record and issuance procedure published (§5.2.1, TV-50, TV-51) |
 | SD-2 | Action projections are classifier output recorded as Evidence and attested by a human/Authority | P0: action applicability and accountability | **Adopted** 2026-12-14 as amended (§13.2) — implemented (TV-35, TV-36) |
 | SD-3 | Rule conditions use a sandboxed deterministic expression language | P0: deterministic resolution | **Adopted** 2026-12-14 in two stages (§13.2) — stage 1 implemented (TV-33); stage 2 language unselected |
 | SD-4 | No admissible basis after step-0 exclusions yields `Open(no_admissible_basis)` for claimed-authority actions | P0: resolver result semantics | **Adopted** 2026-12-14 as amended (§13.2) — implemented (TV-34, TV-40) |
@@ -958,7 +1022,7 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 | ID | Task | Status |
 |---|---|---|
 | T-1 | Complete standalone JSON Schemas for all record types | Complete in `schemas/jurisdiction3d.schema.json` |
-| T-2 | Machine-readable fixtures for TV-01…TV-49 | Complete in `test-vectors/conformance.json` |
+| T-2 | Machine-readable fixtures for TV-01…TV-51 | Complete in `test-vectors/conformance.json` |
 | T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) | Complete in `reference/` |
 | T-4 | Reference implementation of §6 with Σ output and snapshot hashing | Complete in `reference/` (§7 envelope with content hash; anchoring out of scope) |
 | T-5 | Define at least one concrete proof suite for P1–P3 | Open |
@@ -1177,6 +1241,7 @@ signalled to repair its tables; the protocol does not repair them.*
 | OI-2 | `jurisdiction3d.taxonomy`: cross-version mapping, fail-closed unmapped pairs, additive-compatibility check — **landed in `reference/`** | TV-43, TV-44 |
 | OI-4 | `jurisdiction3d.recognition`: forum `recognition_rules`, `status_evidence` requirement, Σ flag — **landed in `reference/`** | TV-45, TV-46, TV-47 |
 | OI-5 | λ = {1, 2, 4, 5}; reserved-layer exclusion and the `migrate_layer3` mapping — **landed in `reference/`** | TV-48, TV-49 |
+| OI-2d (F-2) | `jurisdiction3d.d0grant`: D0Grant record, steward issuance, fail-closed §5.2.1 checks — **landed in `reference/`** | TV-50, TV-51 |
 
 Each adoption should land in this specification, `schemas/jurisdiction3d.schema.json`,
 and the conformance vectors in the same change (§12.3 preamble), with the
@@ -1212,13 +1277,13 @@ closed/implemented; no P1 item blocks the freeze any more.*
 | OI-5 | Whether L3 is a normative layer or a Relationship type | **Implemented** (TV-48, TV-49) | L3 is a Relationship kind; λ = {1, 2, 4, 5}; published migration mapping |
 
 **Freeze checklist.** Schema 1.0 freezes when every condition below is met.
-F-2 is the only substantive blocker; F-3…F-5 are satisfied, F-6 is mechanical.
-OI-7 (P2, §12.2) stays deferred by design and is not a condition.
+F-1…F-5 are satisfied; F-6 is mechanical. OI-7 (P2, §12.2) stays deferred by
+design and is not a condition.
 
 | ID | Condition | Evidence | Status |
 |---|---|---|---|
 | F-1 | OI-1 closes: the T-6 corpus test publishes a corpus in which rules vary `Sc` independently of `D` and `S` | `test-vectors/corpus-t6.json` (16 real instruments, 3 minimal pairs, coverage 0–3) + `reference/corpus_t6.py` verdict ORTHOGONAL (§13.5) | **Done** 2026-12-14 |
-| F-2 | The `d0_grant` issuance procedure deferred to the D0 steward (OI-2d, SD-1) is published: who may issue a grant, the required evidence, and revocation | a normative subsection or referenced governance document | **Open** |
+| F-2 | The `d0_grant` issuance procedure deferred to the D0 steward (OI-2d, SD-1) is published: who may issue a grant, the required evidence, and revocation | §5.2.1: D0Grant record, steward issuance, evidence rules, revocation lifecycle; `reference/jurisdiction3d/d0grant.py`; vectors TV-50, TV-51 | **Done** 2026-12-14 |
 | F-3 | The λ = 3 migration mapping is published (OI-5) | §4.6 kinds + `migrate_layer3` (§13.5, TV-49) | **Done** |
 | F-4 | Schemas cover every frozen record type and the conformance fixtures pin their behaviour | T-1, T-2 → Complete; TV-01…TV-49 plus the RM suite run 49/49 and 18/18 | **Done** |
 | F-5 | Reference implementation matches the frozen schema (record shapes, reserved values, fail-closed reasons) | T-3, T-4 → Complete; unit suite green | **Done** — re-run at the freeze commit |
@@ -1305,6 +1370,10 @@ Compatibility: within a major version, changes are additive only — new leaves
 MUST NOT redefine an existing `⊑` relation between published nodes. A major
 version MAY redefine and MUST ship with a mapping. (d) The steward of the
 `D0` branch maintains the `d0_grant` issuance procedure required by SD-1.*
+
+**Implementation.** The procedure is published as §5.2.1: the D0Grant record
+(steward, basis, evidence, validity, revocation lifecycle) with fail-closed
+resolver checks; implemented in `jurisdiction3d.d0grant` (TV-50, TV-51).
 
 **Implementation.** The reference implementation ships
 `jurisdiction3d.taxonomy`: `mapped_relation` resolves pairs in either

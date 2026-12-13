@@ -1176,6 +1176,46 @@
         "relationship": { "kind": "religious_ethical", "rules": ["rule:l3"],
                           "collision_clause": "ref:cc-1" }
       }
+    },
+    {
+      "id": "TV-50",
+      "operation": "resolve",
+      "input": {
+        "d0_grant_check": {
+          "authority": { "id": "auth:d0", "region": { "D": ["D0.privacy"] } },
+          "as_of": "2026-06-01T00:00:00Z",
+          "grant": {
+            "id": "grant:d0:1", "version": 1, "lifecycle": "active",
+            "grantee": "auth:d0",
+            "taxonomy": { "taxonomy_id": "dom-taxonomy", "version": 4 },
+            "domains": ["D0"],
+            "basis": "statute", "basis_evidence": ["ev:statute-1"],
+            "approved_by": "obj:d0-steward", "approval_evidence": ["ev:ap-1"],
+            "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+          }
+        }
+      },
+      "expected": { "valid": true }
+    },
+    {
+      "id": "TV-51",
+      "operation": "resolve",
+      "input": {
+        "d0_grant_check": {
+          "authority": { "id": "auth:d0", "region": { "D": ["D0.privacy"] } },
+          "as_of": "2026-06-01T00:00:00Z",
+          "grant": {
+            "id": "grant:d0:1", "version": 2, "lifecycle": "revoked",
+            "grantee": "auth:d0",
+            "taxonomy": { "taxonomy_id": "dom-taxonomy", "version": 4 },
+            "domains": ["D0"],
+            "basis": "statute", "basis_evidence": ["ev:statute-1"],
+            "approved_by": "obj:d0-steward", "approval_evidence": ["ev:ap-2"],
+            "validity": { "from": "2026-01-01T00:00:00Z", "to": null }
+          }
+        }
+      },
+      "expected": { "valid": false, "reason": "d0_grant_unavailable" }
     }
   ]
 }
