@@ -39,9 +39,11 @@ T = "2026-06-01T00:00:00Z"
 
 def policy(**kw):
     base = {
-        "id": "policy:1", "version": 1,
+        "id": "policy:1", "version": 1, "signed": True,
         "root_sources": ["statute", "treaty", "court_order", "contract",
                          "membership", "protocol_governance"],
+        "phi0": {"id": "phi0:1", "version": 1, "issuing_body": "obj:court",
+                 "signed": True, "body_ref": "ref:phi0-1"},
         "precedence_rec": [], "proximity_weights": {"territory": 0.5},
         "max_chain_depth": 16, "dispute_mechanism": "obj:arbiter",
     }
@@ -278,6 +280,61 @@ class ResolverTests(unittest.TestCase):
         snap = snapshot([conditional], [authority("auth:x")])
         decision, _ = resolver.resolve(ACTION, T, snap, policy())
         self.assertEqual(decision["result"], "Resolved")
+
+
+    def test_unsigned_policy_unavailable(self):
+        # OI-3 (§13.2): an unsigned ForumPolicy is unavailable, fail-closed.
+        pol = policy()
+        del pol["signed"]
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "policy_unavailable")
+        types = {f["type"] for f in decision["sigma"]["findings"]}
+        self.assertIn("policy_unavailable", types)
+
+    def test_phi0_unavailable(self):
+        # OI-8 (§13.2): step 1 cannot pass silently without a usable Phi0Record.
+        pol = policy(phi0=None)
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "phi0_unavailable")
+
+    def test_phi0_excludes_violating_rule(self):
+        # OI-8 (§13.2): with a usable record, step 1 excludes the violator.
+        bad = rule("rule:bad", "auth:ua", violates_phi0=True)
+        snap = snapshot([rule("rule:ua", "auth:ua"), bad], [authority("auth:ua")])
+        decision, trace = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], ["rule:ua"])
+        self.assertTrue(any(e["step"] == "d0_core" and
+                            e.get("inputs") and e["inputs"][0]["rule"] == "rule:bad"
+                            for e in trace))
+
+    def test_missing_attestation_open(self):
+        # SD-2 (§13.2): resolution MUST NOT run on unattested projections.
+        pol = policy(attestation_required=True)
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "missing_attestation")
+        types = {f["type"] for f in decision["sigma"]["findings"]}
+        self.assertIn("missing_attestation", types)
+
+    def test_attested_projections_resolve(self):
+        # SD-2 (§13.2): a complete attestation record lets resolution run.
+        pol = policy(attestation_required=True)
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        action = dict(ACTION, attestation={
+            "attested_by": "sub:officer-1",
+            "classifier_hash": "sha256:clf",
+            "projections_hash": "sha256:proj",
+        })
+        decision, trace = resolver.resolve(action, T, snap, pol)
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertTrue(any(e["step"] == "attestation_check" and
+                            e["outcome"] == "admitted" for e in trace))
 
 
 if __name__ == "__main__":

@@ -257,12 +257,54 @@ def resolve(action, t, snapshot, policy):
         result["trace"] = entries
         return result, entries
 
+    # OI-3 (§13.2): a policy record that is unsigned is unavailable (fail-closed).
+    if policy.get("signed") is not True:
+        result = _open_result([], "policy_unavailable", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        log({"projection": None, "step": "policy_check",
+             "outcome": "open", "reason": "policy_unavailable"})
+        return finish(result)
+
     if not _precedence_acyclic(policy.get("precedence_rec", [])):
         result = _open_result([], "cyclic_precedence", None,
                               policy.get("dispute_mechanism"), snapshot)
         log({"projection": None, "step": "precedence_check",
              "outcome": "open", "reason": "cyclic_precedence"})
         return finish(result)
+
+    # OI-8 (§13.2): Φ0 is a typed signed Phi0Record; the model applies it and
+    # never defines it. Without a usable record, step 1 cannot pass silently.
+    phi0 = policy.get("phi0")
+    phi0_usable = (
+        isinstance(phi0, dict)
+        and phi0.get("signed") is True
+        and bool(phi0.get("issuing_body"))
+    )
+    if not phi0_usable:
+        result = _open_result([], "phi0_unavailable", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        log({"projection": None, "step": "phi0_check",
+             "outcome": "open", "reason": "phi0_unavailable"})
+        return finish(result)
+
+    # SD-2 (§13.2): resolution MUST NOT run on unattested projections. The
+    # forum policy opts in per action class (HARNESS: default permissive).
+    if policy.get("attestation_required") is True:
+        att = action.get("attestation")
+        attested = (
+            isinstance(att, dict)
+            and bool(att.get("attested_by"))
+            and bool(att.get("classifier_hash"))
+            and bool(att.get("projections_hash"))
+        )
+        if not attested:
+            result = _open_result([], "missing_attestation", None,
+                                  policy.get("dispute_mechanism"), snapshot)
+            log({"projection": None, "step": "attestation_check",
+                 "outcome": "open", "reason": "missing_attestation"})
+            return finish(result)
+        log({"projection": None, "step": "attestation_check",
+             "outcome": "admitted", "attested_by": att.get("attested_by")})
 
     # SD-3 stage 1 (§13.2): `condition.expr` is not a normative language yet.
     for r in snapshot["rules"]:
@@ -292,8 +334,7 @@ def resolve(action, t, snapshot, policy):
                     policy.get("dispute_mechanism"), snapshot)
                 return finish(result)
 
-        step1 = [r for r in admitted
-                 if not policy.get("phi0") or not r.get("violates_phi0")]
+        step1 = [r for r in admitted if not r.get("violates_phi0")]
         d0_excluded = [r["id"] for r in admitted if r not in step1]
         if d0_excluded:
             log({"projection": i, "step": "d0_core",
@@ -455,6 +496,9 @@ def _sigma_envelope(action, snapshot, policy, entries, result):
         if entry.get("step") == "unattributed_action_flag":
             findings.append({"type": "unattributed_action",
                              "projection": entry.get("projection")})
+        if entry.get("outcome") == "open" and entry.get("reason") in (
+                "missing_attestation", "phi0_unavailable", "policy_unavailable"):
+            findings.append({"type": entry["reason"]})
     for r in snapshot["rules"]:
         # HARNESS: a rule without a record hash has no verifiable version history.
         if "record_hash" not in r:

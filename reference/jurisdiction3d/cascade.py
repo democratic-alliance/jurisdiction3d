@@ -206,6 +206,53 @@ def resolve(input_data, trace=None):
         return {"result": "Resolved",
                 "applicable": sorted(n for n in nodes if n not in incoming)}
 
+    if "projection_empty" in input_data:
+        # SD-4 amendment (§13.2): an unattributed action never silently closes
+        # an audit — Resolved(∅) with an explicit Σ flag when unclaimed.
+        empty = bool(input_data["projection_empty"])
+        flagged = empty and input_data.get("claimed_authority") is not True
+        return {"result": "Resolved", "applicable": [],
+                "sigma_flag": "unattributed_action" if flagged else None}
+
+    if "attestation_required" in input_data:
+        # SD-2 (§13.2): resolution MUST NOT run on unattested projections.
+        if input_data.get("attestation_required") is not True:
+            return {"result": "Resolved", "applicable": []}
+        att = input_data.get("attestation")
+        attested = (
+            isinstance(att, dict)
+            and bool(att.get("attested_by"))
+            and bool(att.get("classifier_hash"))
+            and bool(att.get("projections_hash"))
+        )
+        if not attested:
+            log("attestation_check", "missing_attestation")
+            return {"result": "Open", "reason": "missing_attestation"}
+        log("attestation_check", "admitted")
+        return {"result": "Resolved", "applicable": []}
+
+    if "phi0_record" in input_data:
+        # OI-8 (§13.2): a typed signed Phi0Record; unusable → fail closed.
+        phi0 = input_data["phi0_record"]
+        usable = (isinstance(phi0, dict) and phi0.get("signed") is True
+                  and bool(phi0.get("issuing_body")))
+        if not usable:
+            log("phi0_check", "phi0_unavailable")
+            return {"result": "Open", "reason": "phi0_unavailable"}
+        excluded = [r["id"] for r in input_data.get("rules", [])
+                    if r.get("violates_phi0")]
+        log("d0_core", "excluded %s" % excluded)
+        return {"result": "Resolved", "applicable": [], "excluded": excluded}
+
+    if "policy_record" in input_data:
+        # OI-3 (§13.2): an unsigned policy record is unavailable, fail-closed.
+        rec = input_data["policy_record"]
+        if not (isinstance(rec, dict) and rec.get("signed") is True):
+            log("policy_check", "policy_unavailable")
+            return {"result": "Open", "reason": "policy_unavailable"}
+        log("policy_check", "admitted")
+        return {"result": "Resolved", "applicable": []}
+
     if "rules" in input_data:
         # SD-3 stage 1 (§13.2): `condition.expr` is not a normative language yet.
         for r in input_data["rules"]:
@@ -214,14 +261,6 @@ def resolve(input_data, trace=None):
                 return {"result": "Open", "reason": "unsupported_condition_language"}
         log("condition_language", "factor_grammar")
         return {"result": "Resolved", "applicable": []}
-
-    if "projection_empty" in input_data:
-        # SD-4 amendment (§13.2): an unattributed action never silently closes
-        # an audit — Resolved(∅) with an explicit Σ flag when unclaimed.
-        empty = bool(input_data["projection_empty"])
-        flagged = empty and input_data.get("claimed_authority") is not True
-        return {"result": "Resolved", "applicable": [],
-                "sigma_flag": "unattributed_action" if flagged else None}
 
     if "projection_results" in input_data:
         results = input_data["projection_results"]

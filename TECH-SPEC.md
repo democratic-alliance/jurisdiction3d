@@ -856,6 +856,11 @@ An implementation is conformant if it produces the stated outcome for every vect
 | TV-32 | Acyclic preference relation | `Resolved`, undefeated rules apply |
 | TV-33 | Rule condition uses `condition.expr` (§13.2, SD-3 stage 1) | `Open(reason = unsupported_condition_language)` |
 | TV-34 | Empty projection, no claimed authority (§13.2, SD-4 amendment) | `Resolved(∅)` with Σ flag `unattributed_action` |
+| TV-35 | Resolution requested with unattested projections (§13.2, SD-2) | `Open(reason = missing_attestation)` |
+| TV-36 | Complete attestation record present | Resolution runs |
+| TV-37 | Unusable Φ0 record (§13.2, OI-8) | `Open(reason = phi0_unavailable)` |
+| TV-38 | Usable Φ0 record, violating rule | Violator excluded at step 1 |
+| TV-39 | Unsigned ForumPolicy (§13.2, OI-3) | `Open(reason = policy_unavailable)` |
 
 ### 11.3 TV-40 — The reference scenario
 
@@ -1100,9 +1105,9 @@ signalled to repair its tables; the protocol does not repair them.*
 | SD-5 | none (already normative-shaped) | TV-11 exists |
 | SD-1 | none | TV-10 exists |
 | SD-4 | add the `unattributed_action` flag for the unclaimed case — **landed in `reference/`** | TV-34 |
-| OI-3 | validate policy signature/hash presence in the resolver | 1–2 vectors |
-| OI-8 | replace the boolean Φ0 flag with `Phi0Record` handling | 1–2 vectors |
-| SD-2 | attestation check before resolution | 1 vector |
+| OI-3 | validate policy signature/hash presence in the resolver — **landed in `reference/`** | TV-39 |
+| OI-8 | replace the boolean Φ0 flag with `Phi0Record` handling — **landed in `reference/`** | TV-37, TV-38 |
+| SD-2 | attestation check before resolution — **landed in `reference/`** | TV-35, TV-36 |
 | OI-6 | preference-graph cycle detection after the cascade — **landed in `reference/`** | TV-31, TV-32 |
 | SD-3 stage 1 | reject `condition.expr` with `unsupported_condition_language` — **landed in `reference/`** | TV-33 |
 
