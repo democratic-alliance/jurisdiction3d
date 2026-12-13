@@ -239,38 +239,56 @@ def _incompatible(m1, m2):
 
 
 def resolve(action, t, snapshot, policy):
-    """§6.5 reference algorithm. Returns the decision record and its trace Σ."""
-    trace = []
+    """§6.5 reference algorithm. Returns the decision record and its trace Σ.
+
+    The returned decision carries ``sigma`` — the full §7 envelope with its
+    own content hash — and ``trace``, the entry list for convenience.
+    """
+    entries = []
 
     def log(entry):
-        entry["n"] = len(trace) + 1
-        trace.append(entry)
+        entry["n"] = len(entries) + 1
+        entries.append(entry)
+        return entry
+
+    def finish(result):
+        sigma = _sigma_envelope(action, snapshot, policy, entries, result)
+        result["sigma"] = sigma
+        result["trace"] = entries
+        return result, entries
 
     if not _precedence_acyclic(policy.get("precedence_rec", [])):
-        return _open_result([], "cyclic_precedence", None,
-                            policy.get("dispute_mechanism"), trace, snapshot), trace
+        result = _open_result([], "cyclic_precedence", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        log({"projection": None, "step": "precedence_check",
+             "outcome": "open", "reason": "cyclic_precedence"})
+        return finish(result)
 
     results = []
     for i, j in enumerate(action.get("projections", [])):
         admitted, excluded = [], []
         for r in snapshot["rules"]:
             ok, why = _admissible(r, j, t, action, snapshot, policy)
-            (admitted if ok else excluded).append(
-                r if ok else {"rule": r["id"], "reason": why})
-        log({"projection": i, "step": "admissibility",
-             "admitted": [r["id"] for r in admitted], "excluded": excluded})
-
+            target = admitted if ok else excluded
+            target.append(r if ok else {"rule": r["id"], "reason": why})
+            log({"projection": i, "step": "admissibility",
+                 "inputs": [{"rule": r["id"], "version": r.get("version")}],
+                 "outcome": "admitted" if ok else "excluded", "reason": why})
         if not admitted and excluded:
             # SD-4: a claimed-authority action left with no admissible rule.
             if action.get("claimed_authority"):
-                return _open_result(
+                result = _open_result(
                     [e["rule"] for e in excluded], "no_admissible_basis", i,
-                    policy.get("dispute_mechanism"), trace, snapshot), trace
+                    policy.get("dispute_mechanism"), snapshot)
+                return finish(result)
 
         step1 = [r for r in admitted
                  if not policy.get("phi0") or not r.get("violates_phi0")]
-        log({"projection": i, "step": "d0_core",
-             "excluded": [r["id"] for r in admitted if r not in step1]})
+        d0_excluded = [r["id"] for r in admitted if r not in step1]
+        if d0_excluded:
+            log({"projection": i, "step": "d0_core",
+                 "inputs": [{"rule": rid, "version": None} for rid in d0_excluded],
+                 "outcome": "excluded", "reason": "violates_phi0"})
 
         surviving = list(step1)
         pairs = sorted(
@@ -286,12 +304,16 @@ def resolve(action, t, snapshot, policy):
             for step_name, w in _pair_steps(r1, r2, action, j, snapshot, policy):
                 winner = w
                 log({"projection": i, "step": step_name,
-                     "pair": [lo, hi], "winner": winner and winner["id"]})
+                     "inputs": [{"rule": lo, "version": r1.get("version")},
+                                {"rule": hi, "version": r2.get("version")}],
+                     "outcome": "resolved" if winner is not None else "open",
+                     "winner": winner and winner["id"]})
                 if winner is not None:
                     break
             if winner is None:
-                return _open_result([lo, hi], "unresolved_conflict", i,
-                                    policy.get("dispute_mechanism"), trace, snapshot), trace
+                result = _open_result([lo, hi], "unresolved_conflict", i,
+                                      policy.get("dispute_mechanism"), snapshot)
+                return finish(result)
             surviving = sorted(
                 [r for r in surviving if r["id"] not in (lo, hi)] + [winner],
                 key=lambda r: r["id"],
@@ -302,39 +324,81 @@ def resolve(action, t, snapshot, policy):
             issuer = next((a for a in snapshot["authorities"]
                            if a["id"] == r.get("issuer")), None)
             if issuer is not None and not in_region(j, issuer.get("region", {})):
-                log({"projection": i, "step": "spillover_flag", "rule": r["id"]})
+                log({"projection": i, "step": "spillover_flag",
+                     "inputs": [{"rule": r["id"], "version": r.get("version")}],
+                     "outcome": "flagged", "reason": "spillover"})
 
         results.append(surviving)
 
     if not results:
-        return _open_result([], "no_projection", None,
-                            policy.get("dispute_mechanism"), trace, snapshot), trace
+        result = _open_result([], "no_projection", None,
+                              policy.get("dispute_mechanism"), snapshot)
+        return finish(result)
 
     applicable = []
     for surviving in results:
         for r in surviving:
             if r["id"] not in [x["id"] for x in applicable]:
                 applicable.append(r)
-    log({"step": "composition", "applicable": [r["id"] for r in applicable]})
-    return {
+    result = {
         "result": "Resolved",
         "applicable": [r["id"] for r in applicable],
-        "trace": trace,
         "snapshot": snapshot.get("hash"),
         "policy": {"id": policy.get("id"), "version": policy.get("version")},
-    }, trace
+    }
+    log({"projection": None, "step": "composition",
+         "outcome": "resolved", "applicable": [r["id"] for r in applicable]})
+    return finish(result)
 
 
-def _open_result(candidates, reason, projection, route, trace, snapshot):
+def _open_result(candidates, reason, projection, route, snapshot):
     return {
         "result": "Open",
         "candidates": candidates,
         "reason": reason,
         "projection": projection,
         "route": route,
-        "trace": trace,
         "snapshot": snapshot.get("hash"),
     }
+
+
+def _sigma_envelope(action, snapshot, policy, entries, result):
+    """§7.1: assemble the Σ record and seal it with its content hash."""
+    findings = []
+    if policy.get("dispute_mechanism") is None:
+        findings.append({"type": "missing_review_mechanism"})
+    for entry in entries:
+        if entry.get("step") == "spillover_flag":
+            authority = next((a for a in snapshot["authorities"]
+                              if a["id"] == _entry_rule_ids(entry)[0]), None)
+            findings.append({"type": "gap", "authority": authority and authority["id"],
+                             "region": authority and authority.get("region")})
+    for r in snapshot["rules"]:
+        # HARNESS: a rule without a record hash has no verifiable version history.
+        if "record_hash" not in r:
+            findings.append({"type": "unverifiable_rule_version", "rule": r["id"]})
+
+    sigma = {
+        "sigma_id": None,
+        "action": action.get("id"),
+        "as_of": snapshot.get("as_of"),
+        "snapshot": snapshot.get("hash"),
+        "policy": {"id": policy.get("id"), "version": policy.get("version")},
+        "entries": entries,
+        "findings": findings,
+        "result": result.get("result"),
+    }
+    # Two-step seal: sigma_id derives from the id-less body, then the hash
+    # seals the envelope with the sigma_id in place (no circularity).
+    id_digest = hashlib.sha256(canonical_bytes(sigma)).hexdigest()
+    sigma["sigma_id"] = "sigma:" + id_digest[:16]
+    digest = "sha256:" + hashlib.sha256(canonical_bytes(sigma)).hexdigest()
+    sigma["hash"] = digest
+    return sigma
+
+
+def _entry_rule_ids(entry):
+    return [i["rule"] for i in entry.get("inputs", [])]
 
 
 def _admissible(r, j, t, action, snapshot, policy):

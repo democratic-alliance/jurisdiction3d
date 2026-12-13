@@ -1,5 +1,6 @@
 """Unit tests for the record-level resolver (TECH-SPEC §6)."""
 
+import hashlib
 import sys
 import unittest
 
@@ -179,6 +180,35 @@ class ResolverTests(unittest.TestCase):
                           validity={"from": "2026-01-01T00:00:00Z", "to": None})
         ok, reason = resolver.valid_authority(child, [parent, child], policy())
         self.assertTrue(ok, reason)
+
+
+    def test_sigma_envelope_sealed(self):
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, policy())
+        sigma = decision["sigma"]
+        # §7.1 envelope fields.
+        for key in ("sigma_id", "action", "as_of", "snapshot", "policy",
+                    "entries", "findings", "result", "hash"):
+            self.assertIn(key, sigma)
+        self.assertEqual(sigma["result"], "Resolved")
+        self.assertEqual(sigma["action"], "act:1")
+        # The hash seals the envelope without the hash field itself.
+        body = {k: v for k, v in sigma.items() if k != "hash"}
+        self.assertEqual("sha256:" + __import__("hashlib").sha256(
+            resolver.canonical_bytes(body)).hexdigest(), sigma["hash"])
+        # sigma_id derives from the id-less body.
+        idless = dict(body, sigma_id=None)
+        self.assertEqual(
+            sigma["sigma_id"],
+            "sigma:" + hashlib.sha256(resolver.canonical_bytes(idless)).hexdigest()[:16])
+
+    def test_findings_record_absences(self):
+        pol = policy(dispute_mechanism=None)
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        types = {f["type"] for f in decision["sigma"]["findings"]}
+        self.assertIn("missing_review_mechanism", types)
+        self.assertIn("unverifiable_rule_version", types)
 
 
 if __name__ == "__main__":
