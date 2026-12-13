@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://democratic-alliance.github.io/jurisdiction3d/test-vectors/regulatory-markets.schema.json",
+  "title": "DIA Regulatory Markets Fixture Schema",
+  "type": "object",
+  "required": ["profile", "version", "status", "vectors"],
+  "properties": {
+    "profile": { "type": "string" },
+    "version": { "type": "string" },
+    "status": { "type": "string" },
+    "vectors": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "operation", "input", "expected"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^RM-TV-[0-9]{2}$" },
+          "operation": { "enum": ["scheme_validity", "lpr_authorization", "procurement_eligibility", "assessment_vs_decision", "challenge_review", "mutual_recognition", "lpr_selection", "lpr_payment", "poi_equivocation", "anti_collusion_signal", "quality_sanction", "continuity_transfer"] },
+          "input": { "type": "object" },
+          "expected": { "type": "object" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

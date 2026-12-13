@@ -14,7 +14,7 @@ import argparse
 import json
 import sys
 
-from jurisdiction3d import applicability, authority, cascade, domains, scenario, schema
+from jurisdiction3d import applicability, authority, cascade, domains, markets, scenario, schema
 
 OPS = {
     "domain_contains": lambda inp: {"value": domains.contains_D(inp["outer"], inp["inner"])},
@@ -37,6 +37,7 @@ OPS = {
     "determinism": lambda inp: cascade.determinism(inp),
     "resolve_reference_scenario": lambda inp: scenario.resolve_reference_scenario(inp),
 }
+OPS.update(markets.OPERATIONS)
 
 
 def _domain_intersect(inp):

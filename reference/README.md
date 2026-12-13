@@ -26,10 +26,17 @@ Exit code 0 means every vector passed. Add `--quiet` to suppress per-vector outp
 | `jurisdiction3d/authority.py` | §5.2 | Delegation chain validity `Valid`, D0 root grants, evidence weights, fail-closed `Unknown` |
 | `jurisdiction3d/cascade.py` | §6 | `resolve_pair` (the cascade), `resolve` (multi-projection composition), trace `Σ` |
 | `jurisdiction3d/resolver.py` | §6.5, §6.1, §7 | Record-level `Res(a, t, Snapshot, ForumPolicy)` with snapshot hashing, spillover flags, and the sealed Σ envelope |
+| `jurisdiction3d/markets.py` | REGULATORY-MARKETS §15 | Regulatory Markets profile evaluators (rules RM-1…RM-5) for `test-vectors/regulatory-markets.json` |
 | `jurisdiction3d/schema.py` | §10 tooling | Minimal draft 2020-12 validator for the fixture schemas |
 | `jurisdiction3d/scenario.py` | §11.3 | TV-40 reference scenario evaluator |
 
 Unit tests for the record-level resolver: `python3 -m unittest discover -s tests`.
+Both fixture sets run through the same entry point:
+
+```bash
+python3 run_conformance.py ../test-vectors/conformance.json
+python3 run_conformance.py ../test-vectors/regulatory-markets.json
+```
 
 ## Scope
 

@@ -327,7 +327,7 @@ Failure to provide a record should be reported as a gap or unknown, not silently
 
 ## 15. Regulatory-market test vectors
 
-The profile vectors are stored in [`test-vectors/regulatory-markets.json`](test-vectors/regulatory-markets.json). They use the same `id` / `operation` / `input` / `expected` convention as the Jurisdiction3D conformance vectors, but exercise regulatory-market rules proposed in this document. They are **design vectors**, not executable claims about the current JSON Schema or resolver. Inputs are abstract profile records; where a behavior depends on forum policy, that policy assumption is included in the vector.
+The profile vectors are stored in [`test-vectors/regulatory-markets.json`](test-vectors/regulatory-markets.json), described by [`test-vectors/regulatory-markets.schema.json`](test-vectors/regulatory-markets.schema.json). They use the same `id` / `operation` / `input` / `expected` convention as the Jurisdiction3D conformance vectors, but exercise regulatory-market rules proposed in this document. They remain **design vectors**: inputs are abstract profile records, not published protocol records, and where a behavior depends on forum policy, that policy assumption is included in the vector. A reference harness evaluates them in `reference/jurisdiction3d/markets.py` (`python3 reference/run_conformance.py test-vectors/regulatory-markets.json`).
 
 An implementation claiming this profile should produce the stated result and a traceable finding for each vector. An `Open` or `Unknown` result is deliberate where public authorization, scope, evidence, or policy is missing. A passing vector demonstrates only that the specified rule was applied to its input; it does not certify the quality or legitimacy of a scheme.
 

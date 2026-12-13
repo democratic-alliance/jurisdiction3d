@@ -1,7 +1,7 @@
 {
   "profile": "DIA Regulatory Markets",
-  "version": "0.2.0-draft",
-  "status": "design-vectors-not-current-schema-conformance",
+  "version": "0.3.0-draft",
+  "status": "design-vectors-schema-conformance",
   "vectors": [
     {
       "id": "RM-TV-01",
