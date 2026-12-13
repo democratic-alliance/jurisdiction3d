@@ -852,6 +852,10 @@ An implementation is conformant if it produces the stated outcome for every vect
 | TV-28 | Two projections, one `Open` | `Open`, projection named |
 | TV-29 | Relationship `disputed`, outcome depends on its existence, no sufficient evidence | `Open`, not assumption |
 | TV-30 | Same inputs twice | Byte-identical Σ |
+| TV-31 | Induced preference relation contains a cycle (§13.2, OI-6) | `Open(reason = preference_cycle)`, cycle members as candidates |
+| TV-32 | Acyclic preference relation | `Resolved`, undefeated rules apply |
+| TV-33 | Rule condition uses `condition.expr` (§13.2, SD-3 stage 1) | `Open(reason = unsupported_condition_language)` |
+| TV-34 | Empty projection, no claimed authority (§13.2, SD-4 amendment) | `Resolved(∅)` with Σ flag `unattributed_action` |
 
 ### 11.3 TV-40 — The reference scenario
 
@@ -1095,12 +1099,12 @@ signalled to repair its tables; the protocol does not repair them.*
 |---|---|---|
 | SD-5 | none (already normative-shaped) | TV-11 exists |
 | SD-1 | none | TV-10 exists |
-| SD-4 | add the `unattributed_action` flag for the unclaimed case | 1 vector |
+| SD-4 | add the `unattributed_action` flag for the unclaimed case — **landed in `reference/`** | TV-34 |
 | OI-3 | validate policy signature/hash presence in the resolver | 1–2 vectors |
 | OI-8 | replace the boolean Φ0 flag with `Phi0Record` handling | 1–2 vectors |
 | SD-2 | attestation check before resolution | 1 vector |
-| OI-6 | preference-graph cycle detection after the cascade | 2–3 vectors |
-| SD-3 stage 1 | reject `condition.expr` with `unsupported_condition_language` | 1 vector |
+| OI-6 | preference-graph cycle detection after the cascade — **landed in `reference/`** | TV-31, TV-32 |
+| SD-3 stage 1 | reject `condition.expr` with `unsupported_condition_language` — **landed in `reference/`** | TV-33 |
 
 Each adoption should land in this specification, `schemas/jurisdiction3d.schema.json`,
 and the conformance vectors in the same change (§12.3 preamble), with the

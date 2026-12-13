@@ -211,5 +211,74 @@ class ResolverTests(unittest.TestCase):
         self.assertIn("unverifiable_rule_version", types)
 
 
+    def test_preference_cycle_is_open(self):
+        # a ≻ b (proximity), b ≻ c (precedence), c ≻ a (specificity): a
+        # Condorcet cycle in the induced preference relation — outcome is Open.
+        a = rule("rule:a", "auth:a", modality="O", connecting_factors=["territory"])
+        b = rule("rule:b", "auth:b", modality="O", connecting_factors=[])
+        c = rule("rule:c", "auth:c", modality="F",
+                 region=region(["D2.finance.crypto"]), connecting_factors=["territory"])
+        snap = snapshot([a, b, c],
+                        [authority("auth:a"), authority("auth:b"), authority("auth:c")])
+        pol = policy(proximity_weights={"territory": 0.5},
+                     precedence_rec=[{"over": "rule:b", "under": "rule:c"}])
+        # All three regions must cover the action for the pairs to form.
+        action = dict(ACTION, projections=[
+            {"d": "D2.finance.crypto",
+             "u": {"subject_classes": ["natural_persons"],
+                   "factors_holding": ["territory"]}, "sc": 2}])
+        decision, _ = resolver.resolve(action, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "preference_cycle")
+        self.assertEqual(decision["candidates"], ["rule:a", "rule:b", "rule:c"])
+
+    def test_acyclic_preferences_resolve(self):
+        # Same, but π(c) < π(a): a ≻ c instead of c ≻ a — no cycle, a survives.
+        a = rule("rule:a", "auth:a", modality="O", connecting_factors=["territory"])
+        b = rule("rule:b", "auth:b", modality="O", connecting_factors=[])
+        c = rule("rule:c", "auth:c", modality="F",
+                 region=region(["D2.finance.crypto"]), connecting_factors=[])
+        snap = snapshot([a, b, c],
+                        [authority("auth:a"), authority("auth:b"), authority("auth:c")])
+        pol = policy(proximity_weights={"territory": 0.5},
+                     precedence_rec=[{"over": "rule:b", "under": "rule:c"}])
+        action = dict(ACTION, projections=[
+            {"d": "D2.finance.crypto",
+             "u": {"subject_classes": ["natural_persons"],
+                   "factors_holding": ["territory"]}, "sc": 2}])
+        decision, _ = resolver.resolve(action, T, snap, pol)
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], ["rule:a"])
+
+    def test_unattributed_action_is_flagged(self):
+        # No claimed authority and no applicable rule: Resolved(∅) with a Σ flag.
+        elsewhere = rule("rule:x", "auth:x", region=region(["D1.other"]))
+        snap = snapshot([elsewhere], [authority("auth:x")])
+        action = dict(ACTION, claimed_authority=False)
+        decision, trace = resolver.resolve(action, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], [])
+        self.assertTrue(any(e["step"] == "unattributed_action_flag" for e in trace))
+        types = {f["type"] for f in decision["sigma"]["findings"]}
+        self.assertIn("unattributed_action", types)
+
+    def test_condition_expr_is_unsupported(self):
+        # SD-3 stage 1: `condition.expr` is not normative; fail closed.
+        conditional = rule("rule:x", "auth:x",
+                           condition={"expr": "context.amount > 1000"})
+        snap = snapshot([conditional], [authority("auth:x")])
+        decision, _ = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "unsupported_condition_language")
+
+    def test_factor_condition_still_supported(self):
+        # SD-3 stage 1: the factor grammar remains the normative language.
+        conditional = rule("rule:x", "auth:x", modality="F",
+                           condition={"all_of": ["territory"]})
+        snap = snapshot([conditional], [authority("auth:x")])
+        decision, _ = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -264,6 +264,16 @@ def resolve(action, t, snapshot, policy):
              "outcome": "open", "reason": "cyclic_precedence"})
         return finish(result)
 
+    # SD-3 stage 1 (§13.2): `condition.expr` is not a normative language yet.
+    for r in snapshot["rules"]:
+        if isinstance(r.get("condition"), dict) and "expr" in r["condition"]:
+            result = _open_result([r["id"]], "unsupported_condition_language", None,
+                                  policy.get("dispute_mechanism"), snapshot)
+            log({"projection": None, "step": "condition_language",
+                 "inputs": [{"rule": r["id"], "version": r.get("version")}],
+                 "outcome": "open", "reason": "unsupported_condition_language"})
+            return finish(result)
+
     results = []
     for i, j in enumerate(action.get("projections", [])):
         admitted, excluded = [], []
@@ -297,27 +307,66 @@ def resolve(action, t, snapshot, policy):
              for b_ in surviving[x + 1:]
              if _incompatible(a_.get("modality"), b_.get("modality"))),
         )
+
+        # OI-6 (§13.2): the pairwise cascade can produce a cyclic preference
+        # relation, in which case the winner would depend on identifier order.
+        # Compute the induced relation first; a cycle is Open, never a winner.
+        pairwise = {}
         for lo, hi in pairs:
             r1 = next(r for r in surviving if r["id"] == lo)
             r2 = next(r for r in surviving if r["id"] == hi)
             winner = None
+            deciding_step = None
             for step_name, w in _pair_steps(r1, r2, action, j, snapshot, policy):
                 winner = w
-                log({"projection": i, "step": step_name,
-                     "inputs": [{"rule": lo, "version": r1.get("version")},
-                                {"rule": hi, "version": r2.get("version")}],
-                     "outcome": "resolved" if winner is not None else "open",
-                     "winner": winner and winner["id"]})
                 if winner is not None:
+                    deciding_step = step_name
                     break
             if winner is None:
+                log({"projection": i, "step": "open",
+                     "inputs": [{"rule": lo, "version": r1.get("version")},
+                                {"rule": hi, "version": r2.get("version")}],
+                     "outcome": "open"})
                 result = _open_result([lo, hi], "unresolved_conflict", i,
                                       policy.get("dispute_mechanism"), snapshot)
                 return finish(result)
+            pairwise[(lo, hi)] = (winner["id"], deciding_step)
+
+        edges = {}
+        for (lo, hi), (over, _step) in pairwise.items():
+            under = hi if over == lo else lo
+            edges.setdefault(over, set()).add(under)
+        cycle = _find_cycle(edges)
+        if cycle is not None:
+            result = _open_result(sorted(cycle), "preference_cycle", i,
+                                  policy.get("dispute_mechanism"), snapshot)
+            log({"projection": i, "step": "preference_check",
+                 "outcome": "open", "reason": "preference_cycle",
+                 "cycle": sorted(cycle)})
+            return finish(result)
+
+        for lo, hi in pairs:
+            if lo not in [r["id"] for r in surviving] \
+                    or hi not in [r["id"] for r in surviving]:
+                continue  # already eliminated by an earlier pair
+            r1 = next(r for r in surviving if r["id"] == lo)
+            r2 = next(r for r in surviving if r["id"] == hi)
+            winner_id, step_name = pairwise[(lo, hi)]
+            winner = r1 if r1["id"] == winner_id else r2
+            log({"projection": i, "step": step_name,
+                 "inputs": [{"rule": lo, "version": r1.get("version")},
+                            {"rule": hi, "version": r2.get("version")}],
+                 "outcome": "resolved", "winner": winner_id})
             surviving = sorted(
                 [r for r in surviving if r["id"] not in (lo, hi)] + [winner],
                 key=lambda r: r["id"],
             )
+
+        if not surviving and not action.get("claimed_authority"):
+            # SD-4 amendment (§13.2): an unattributed action never silently
+            # closes an audit — Resolved(∅) with an explicit Σ flag.
+            log({"projection": i, "step": "unattributed_action_flag",
+                 "outcome": "flagged", "reason": "unattributed_action"})
 
         # Spillover flag (§5.4): projection outside the issuer's de jure region.
         for r in surviving:
@@ -362,6 +411,36 @@ def _open_result(candidates, reason, projection, route, snapshot):
     }
 
 
+def _find_cycle(edges):
+    """Return the set of nodes on the first found cycle, or None (iterative DFS)."""
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {}
+    stack = []
+
+    for start in sorted(edges):
+        if color.get(start, WHITE) != WHITE:
+            continue
+        stack = [start]
+        while stack:
+            node = stack[-1]
+            if color.get(node, WHITE) == WHITE:
+                color[node] = GREY
+            advanced = False
+            for nxt in sorted(edges.get(node, ())):
+                if color.get(nxt, WHITE) == GREY:
+                    # Found a grey node on the current path: extract the cycle.
+                    idx = stack.index(nxt)
+                    return set(stack[idx:])
+                if color.get(nxt, WHITE) == WHITE:
+                    stack.append(nxt)
+                    advanced = True
+                    break
+            if not advanced:
+                color[node] = BLACK
+                stack.pop()
+    return None
+
+
 def _sigma_envelope(action, snapshot, policy, entries, result):
     """§7.1: assemble the Σ record and seal it with its content hash."""
     findings = []
@@ -373,6 +452,9 @@ def _sigma_envelope(action, snapshot, policy, entries, result):
                               if a["id"] == _entry_rule_ids(entry)[0]), None)
             findings.append({"type": "gap", "authority": authority and authority["id"],
                              "region": authority and authority.get("region")})
+        if entry.get("step") == "unattributed_action_flag":
+            findings.append({"type": "unattributed_action",
+                             "projection": entry.get("projection")})
     for r in snapshot["rules"]:
         # HARNESS: a rule without a record hash has no verifiable version history.
         if "record_hash" not in r:

@@ -124,6 +124,35 @@ def resolve_pair(input_data, trace=None):
     return {"result": "Open", "reason": "unresolved_conflict"}
 
 
+def _find_cycle(edges):
+    """Return the set of nodes on the first found cycle, or None (iterative DFS)."""
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {}
+    stack = []
+
+    for start in sorted(edges):
+        if color.get(start, WHITE) != WHITE:
+            continue
+        stack = [start]
+        while stack:
+            node = stack[-1]
+            if color.get(node, WHITE) == WHITE:
+                color[node] = GREY
+            advanced = False
+            for nxt in sorted(edges.get(node, ())):
+                if color.get(nxt, WHITE) == GREY:
+                    idx = stack.index(nxt)
+                    return set(stack[idx:])
+                if color.get(nxt, WHITE) == WHITE:
+                    stack.append(nxt)
+                    advanced = True
+                    break
+            if not advanced:
+                color[node] = BLACK
+                stack.pop()
+    return None
+
+
 def _precedence_acyclic(precedence_rec):
     """§6.3 note 4: precedence_rec MUST be acyclic; a cycle returns Open."""
     edges = {}
@@ -159,6 +188,40 @@ def resolve(input_data, trace=None):
     if "precedence_rec" in input_data and not _precedence_acyclic(input_data["precedence_rec"]):
         log("precedence_check", "cyclic_precedence")
         return {"result": "Open", "reason": "cyclic_precedence"}
+
+    if "preference_edges" in input_data:
+        # OI-6 (§13.2): the preference relation induced by cascade steps 2–7.
+        edges = {}
+        incoming = set()
+        for e in input_data["preference_edges"]:
+            edges.setdefault(e["over"], set()).add(e["under"])
+            incoming.add(e["under"])
+        nodes = set(edges) | incoming
+        cycle = _find_cycle(edges)
+        if cycle is not None:
+            log("preference_check", "preference_cycle")
+            return {"result": "Open", "reason": "preference_cycle",
+                    "candidates": sorted(cycle)}
+        log("preference_check", "acyclic")
+        return {"result": "Resolved",
+                "applicable": sorted(n for n in nodes if n not in incoming)}
+
+    if "rules" in input_data:
+        # SD-3 stage 1 (§13.2): `condition.expr` is not a normative language yet.
+        for r in input_data["rules"]:
+            if isinstance(r.get("condition"), dict) and "expr" in r["condition"]:
+                log("condition_language", "unsupported_condition_language")
+                return {"result": "Open", "reason": "unsupported_condition_language"}
+        log("condition_language", "factor_grammar")
+        return {"result": "Resolved", "applicable": []}
+
+    if "projection_empty" in input_data:
+        # SD-4 amendment (§13.2): an unattributed action never silently closes
+        # an audit — Resolved(∅) with an explicit Σ flag when unclaimed.
+        empty = bool(input_data["projection_empty"])
+        flagged = empty and input_data.get("claimed_authority") is not True
+        return {"result": "Resolved", "applicable": [],
+                "sigma_flag": "unattributed_action" if flagged else None}
 
     if "projection_results" in input_data:
         results = input_data["projection_results"]
