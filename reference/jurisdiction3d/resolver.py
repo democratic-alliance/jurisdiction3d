@@ -1,0 +1,375 @@
+"""Record-level resolver: ``Res(a, t, Snapshot, ForumPolicy)`` (TECH-SPEC §6).
+
+Unlike :mod:`jurisdiction3d.cascade`, which evaluates the conformance
+fixtures' abstracted flags, this module implements the §6.5 reference
+algorithm over record-shaped inputs:
+
+* **Region** ``{"D": [...], "S": {"subject_classes": [...], "factor_condition": c}, "Sc": [...]}``
+* **Rule**: ``id, issuer, version, layer, modality, mandatory, region,
+  validity {"from", "to"}, condition (optional factor condition), consent_evidence``
+* **Authority**: ``id, parent, region, powers, validity, source,
+  source_evidence_weight, delegation_evidence_weight, d0_grant, status``
+* **Action**: ``id, act_type, target, time, claimed_authority, projections``
+  where each projection is ``{"d", "u" {"subject_classes", "factors_holding"}, "sc"}``
+* **ForumPolicy**: ``root_sources, phi0, precedence_rec, proximity_weights,
+  max_chain_depth, dispute_mechanism``
+
+Snapshot roots are content-addressed (§6.1): canonical JSON (§0.5) hashed
+with SHA-256. The trace Σ follows §7. Behaviours the spec leaves open are
+marked ``HARNESS:`` as in :mod:`jurisdiction3d.cascade`.
+"""
+
+import hashlib
+
+from . import applicability
+from .cascade import canonical_bytes
+from .domains import SUFFICIENT_WEIGHTS, contains_D, is_sub
+
+UNKNOWN = applicability.UNKNOWN if hasattr(applicability, "UNKNOWN") else "Unknown"
+
+D0_PREFIX = "D0"
+DEFAULT_MAX_CHAIN_DEPTH = 16
+#: Evidence weight classes admitted by §5.2.
+
+
+# ---------------------------------------------------------------------------
+# Snapshot hashing (§6.1)
+# ---------------------------------------------------------------------------
+
+def snapshot_hash(snapshot):
+    """SHA-256 over the canonical JSON of the whole snapshot (§0.5)."""
+    return "sha256:" + hashlib.sha256(canonical_bytes(snapshot)).hexdigest()
+
+
+def record_root(records):
+    """Merkle-style root over a record set: hash of the sorted record hashes."""
+    leaves = sorted(
+        hashlib.sha256(canonical_bytes(r)).hexdigest() for r in records
+    )
+    return "sha256:" + hashlib.sha256(canonical_bytes(leaves)).hexdigest()
+
+
+def freeze_snapshot(snapshot):
+    """Return a copy of `snapshot` with per-set roots and the overall hash."""
+    frozen = dict(snapshot)
+    roots = {
+        name: record_root(snapshot.get(name, []))
+        for name in ("rules", "authorities", "relationships")
+    }
+    frozen["roots"] = roots
+    body = {k: v for k, v in frozen.items() if k != "hash"}
+    frozen["hash"] = snapshot_hash(body)
+    return frozen
+
+
+# ---------------------------------------------------------------------------
+# Predicates (§3, §5)
+# ---------------------------------------------------------------------------
+
+def region_contains(R_outer, R_inner):
+    """§3.2 ``region_contains``; ``Unknown`` containment counts as not contained."""
+    if not contains_D(R_outer.get("D", []), R_inner.get("D", [])):
+        return False
+    if applicability.contains(
+            R_outer.get("S", {}).get("factor_condition"),
+            R_inner.get("S", {}).get("factor_condition")) is not True:
+        return False
+    return set(R_inner.get("Sc", [])) <= set(R_outer.get("Sc", []))
+
+
+def in_region(j, R):
+    """``j ∈ R``: domain, applicability factors and scale all hold (§3.2)."""
+    if not any(is_sub(j["d"], o) for o in R.get("D", [])):
+        return False
+    s = R.get("S", {})
+    if s.get("subject_classes") and not (
+            set(s["subject_classes"]) & set(j.get("u", {}).get("subject_classes", []))):
+        return False
+    cond = s.get("factor_condition")
+    if cond is not None and not applicability.matches(cond, j.get("u", {})):
+        return False
+    return j.get("sc") in set(R.get("Sc", []))
+
+
+def _interval_contains(interval, t):
+    return interval["from"] <= t and (interval.get("to") is None or t < interval["to"])
+
+
+def _interval_subset(inner, outer):
+    if inner["from"] < outer["from"]:
+        return False
+    if inner.get("to") is None:
+        return outer.get("to") is None
+    if outer.get("to") is None:
+        return True
+    return inner["to"] <= outer["to"]
+
+
+def valid_authority(authority, authorities, policy, seen=None, depth=0):
+    """§5.2 ``Valid(α)`` over record-shaped authorities. Returns (bool, reason|None)."""
+    max_depth = policy.get("max_chain_depth", DEFAULT_MAX_CHAIN_DEPTH)
+    if depth > max_depth:
+        return False, "chain_depth_exceeded"
+    if seen is None:
+        seen = set()
+    if authority["id"] in seen:
+        return False, "delegation_cycle"
+    seen = seen | {authority["id"]}
+
+    if authority.get("parent") is None:
+        # root_ok (§5.2): recognised source, sufficient evidence, D0 grant [SD-1].
+        source = authority.get("source")
+        if source not in policy.get("root_sources", []):
+            return False, "unrecognized_root_source"
+        if authority.get("source_evidence_weight") not in SUFFICIENT_WEIGHTS:
+            return False, "insufficient_evidence"
+        region_D = authority.get("region", {}).get("D", [])
+        needs_grant = any(d == D0_PREFIX or d.startswith(D0_PREFIX + ".") for d in region_D)
+        if needs_grant and authority.get("d0_grant") is None:
+            return False, "missing_d0_grant"
+        return True, None
+
+    parent = next((a for a in authorities if a["id"] == authority.get("parent")), None)
+    if parent is None:
+        return False, "missing_parent"
+    if not region_contains(parent.get("region", {}), authority.get("region", {})):
+        return False, "scope_escalation"
+    if not set(authority.get("powers", [])) <= set(parent.get("powers", [])):
+        return False, "power_escalation"
+    if not _interval_subset(authority.get("validity", parent["validity"]),
+                            parent.get("validity")):
+        return False, "validity_escalation"
+    if authority.get("delegation_evidence_weight") not in SUFFICIENT_WEIGHTS:
+        return False, "insufficient_evidence"
+    ok, reason = valid_authority(parent, authorities, policy, seen, depth + 1)
+    if not ok:
+        return False, reason
+    return True, None
+
+
+def competent(rule, snapshot, policy, trace=None):
+    """§5.3 ``Competent(r)``: valid issuer chain and rule region within issuer region."""
+    issuer = next((a for a in snapshot["authorities"]
+                   if a["id"] == rule.get("issuer")), None)
+    if issuer is None:
+        return False, "missing_issuer"
+    ok, reason = valid_authority(issuer, snapshot["authorities"], policy)
+    if not ok:
+        return False, "issuer_invalid:" + reason
+    if region_contains(issuer.get("region", {}), rule.get("region", {})) is not True:
+        return False, "no_competence"
+    return True, None
+
+
+def applies(rule, j, t):
+    """§5.6 ``applies``: the action's projection lies in the rule's region at time t."""
+    return in_region(j, rule.get("region", {})) and _interval_contains(rule["validity"], t)
+
+
+# ---------------------------------------------------------------------------
+# The cascade (§6.3)
+# ---------------------------------------------------------------------------
+
+def _pair_steps(r1, r2, a, j, snap, policy):
+    """Yield ``(step_name, winner|None)`` for the cascade ladder, steps 2–7."""
+    def mandatory(r):
+        return r.get("mandatory") is True and r.get("layer") == 1
+
+    def voluntary(r):
+        return r.get("layer", 1) >= 2
+
+    if mandatory(r1) and voluntary(r2):
+        yield "mandatory_over_voluntary", r1
+        return
+    if mandatory(r2) and voluntary(r1):
+        yield "mandatory_over_voluntary", r2
+        return
+
+    for p in policy.get("precedence_rec", []):
+        if {p["over"], p["under"]} == {r1["id"], r2["id"]}:
+            yield "recognised_precedence", r1 if p["over"] == r1["id"] else r2
+            return
+
+    weights = policy.get("proximity_weights", {})
+
+    def pi(rule):
+        # π(r, a) = Σ_k w_k · [factor k holds for r in a] (§6.3 step 4). A rule
+        # invokes its declared connecting factors; undeclared defaults to every
+        # factor holding for the projection.
+        invoked = rule.get("connecting_factors",
+                           j.get("u", {}).get("factors_holding", []))
+        holding = set(j.get("u", {}).get("factors_holding", []))
+        return sum(w for k, w in weights.items() if k in invoked and k in holding)
+
+    p1, p2 = pi(r1), pi(r2)
+    if p1 != p2:
+        yield "proximity", r1 if p1 > p2 else r2
+        return
+
+    if contains_D(r2["region"]["D"], r1["region"]["D"]) and \
+            r1["region"]["D"] != r2["region"]["D"]:
+        yield "specificity", r1  # strictly narrower D
+        return
+    if contains_D(r1["region"]["D"], r2["region"]["D"]) and \
+            r1["region"]["D"] != r2["region"]["D"]:
+        yield "specificity", r2
+        return
+
+    same_region = region_contains(r1["region"], r2["region"]) and \
+        region_contains(r2["region"], r1["region"])
+    if r1.get("issuer") == r2.get("issuer") and same_region:
+        yield "time", r1 if r1.get("version", 0) > r2.get("version", 0) else r2
+        return
+
+    clause = None
+    for rel in snap.get("relationships") or []:
+        if rel.get("collision_clause") and rel.get("collision_clause").get("winner") \
+                in (r1["id"], r2["id"]):
+            clause = rel["collision_clause"]
+            break
+    if clause:
+        yield "voluntary_hierarchy", r1 if clause["winner"] == r1["id"] else r2
+        return
+
+    yield "open", None
+
+
+def _incompatible(m1, m2):
+    return {m1, m2} in ({"O", "F"}, {"P", "F"}, {"O", "O"})
+
+
+def resolve(action, t, snapshot, policy):
+    """§6.5 reference algorithm. Returns the decision record and its trace Σ."""
+    trace = []
+
+    def log(entry):
+        entry["n"] = len(trace) + 1
+        trace.append(entry)
+
+    if not _precedence_acyclic(policy.get("precedence_rec", [])):
+        return _open_result([], "cyclic_precedence", None,
+                            policy.get("dispute_mechanism"), trace, snapshot), trace
+
+    results = []
+    for i, j in enumerate(action.get("projections", [])):
+        admitted, excluded = [], []
+        for r in snapshot["rules"]:
+            ok, why = _admissible(r, j, t, action, snapshot, policy)
+            (admitted if ok else excluded).append(
+                r if ok else {"rule": r["id"], "reason": why})
+        log({"projection": i, "step": "admissibility",
+             "admitted": [r["id"] for r in admitted], "excluded": excluded})
+
+        if not admitted and excluded:
+            # SD-4: a claimed-authority action left with no admissible rule.
+            if action.get("claimed_authority"):
+                return _open_result(
+                    [e["rule"] for e in excluded], "no_admissible_basis", i,
+                    policy.get("dispute_mechanism"), trace, snapshot), trace
+
+        step1 = [r for r in admitted
+                 if not policy.get("phi0") or not r.get("violates_phi0")]
+        log({"projection": i, "step": "d0_core",
+             "excluded": [r["id"] for r in admitted if r not in step1]})
+
+        surviving = list(step1)
+        pairs = sorted(
+            ((min(a_["id"], b_["id"]), max(a_["id"], b_["id"]))
+             for x, a_ in enumerate(surviving)
+             for b_ in surviving[x + 1:]
+             if _incompatible(a_.get("modality"), b_.get("modality"))),
+        )
+        for lo, hi in pairs:
+            r1 = next(r for r in surviving if r["id"] == lo)
+            r2 = next(r for r in surviving if r["id"] == hi)
+            winner = None
+            for step_name, w in _pair_steps(r1, r2, action, j, snapshot, policy):
+                winner = w
+                log({"projection": i, "step": step_name,
+                     "pair": [lo, hi], "winner": winner and winner["id"]})
+                if winner is not None:
+                    break
+            if winner is None:
+                return _open_result([lo, hi], "unresolved_conflict", i,
+                                    policy.get("dispute_mechanism"), trace, snapshot), trace
+            surviving = sorted(
+                [r for r in surviving if r["id"] not in (lo, hi)] + [winner],
+                key=lambda r: r["id"],
+            )
+
+        # Spillover flag (§5.4): projection outside the issuer's de jure region.
+        for r in surviving:
+            issuer = next((a for a in snapshot["authorities"]
+                           if a["id"] == r.get("issuer")), None)
+            if issuer is not None and not in_region(j, issuer.get("region", {})):
+                log({"projection": i, "step": "spillover_flag", "rule": r["id"]})
+
+        results.append(surviving)
+
+    if not results:
+        return _open_result([], "no_projection", None,
+                            policy.get("dispute_mechanism"), trace, snapshot), trace
+
+    applicable = []
+    for surviving in results:
+        for r in surviving:
+            if r["id"] not in [x["id"] for x in applicable]:
+                applicable.append(r)
+    log({"step": "composition", "applicable": [r["id"] for r in applicable]})
+    return {
+        "result": "Resolved",
+        "applicable": [r["id"] for r in applicable],
+        "trace": trace,
+        "snapshot": snapshot.get("hash"),
+        "policy": {"id": policy.get("id"), "version": policy.get("version")},
+    }, trace
+
+
+def _open_result(candidates, reason, projection, route, trace, snapshot):
+    return {
+        "result": "Open",
+        "candidates": candidates,
+        "reason": reason,
+        "projection": projection,
+        "route": route,
+        "trace": trace,
+        "snapshot": snapshot.get("hash"),
+    }
+
+
+def _admissible(r, j, t, action, snapshot, policy):
+    """Cascade step 0: competence, chain validity, applicability, consent."""
+    ok, why = competent(r, snapshot, policy)
+    if not ok:
+        return False, why
+    if not applies(r, j, t):
+        return False, "not_applicable"
+    cond = r.get("condition")
+    if cond is not None and not applicability.matches(cond, j.get("u", {})):
+        return False, "condition_not_satisfied"
+    if r.get("layer", 1) >= 2 and not r.get("consent_evidence"):
+        return False, "missing_consent_evidence"
+    return True, None
+
+
+def _precedence_acyclic(precedence_rec):
+    edges = {}
+    for p in precedence_rec:
+        edges.setdefault(p["over"], set()).add(p["under"])
+    WHITE, GREY, BLACK = 0, 1, 2
+    color = {}
+
+    def visit(node):
+        color[node] = GREY
+        for nxt in edges.get(node, ()):
+            if color.get(nxt, WHITE) == GREY:
+                return False
+            if color.get(nxt, WHITE) == WHITE and not visit(nxt):
+                return False
+        color[node] = BLACK
+        return True
+
+    nodes = set(edges)
+    for targets in edges.values():
+        nodes |= targets
+    return all(color.get(n, WHITE) != WHITE or visit(n) for n in sorted(nodes))

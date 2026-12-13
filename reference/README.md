@@ -25,7 +25,11 @@ Exit code 0 means every vector passed. Add `--quiet` to suppress per-vector outp
 | `jurisdiction3d/applicability.py` | §3.1.3 | Factor conditions: membership, containment, intersection, satisfiability |
 | `jurisdiction3d/authority.py` | §5.2 | Delegation chain validity `Valid`, D0 root grants, evidence weights, fail-closed `Unknown` |
 | `jurisdiction3d/cascade.py` | §6 | `resolve_pair` (the cascade), `resolve` (multi-projection composition), trace `Σ` |
+| `jurisdiction3d/resolver.py` | §6.5, §6.1 | Record-level `Res(a, t, Snapshot, ForumPolicy)` with snapshot hashing and spillover flags |
+| `jurisdiction3d/schema.py` | §10 tooling | Minimal draft 2020-12 validator for the fixture schemas |
 | `jurisdiction3d/scenario.py` | §11.3 | TV-40 reference scenario evaluator |
+
+Unit tests for the record-level resolver: `python3 -m unittest discover -s tests`.
 
 ## Scope
 

@@ -1,0 +1,185 @@
+"""Unit tests for the record-level resolver (TECH-SPEC §6)."""
+
+import sys
+import unittest
+
+sys.path.insert(0, ".")
+
+from jurisdiction3d import resolver  # noqa: E402
+
+
+def region(d, sc=(2,), subject_classes=None, condition=None):
+    s = {"subject_classes": subject_classes or ["natural_persons"],
+         "factor_condition": condition}
+    return {"D": d, "S": s, "Sc": list(sc)}
+
+
+def authority(aid, **kw):
+    base = {
+        "id": aid, "parent": None, "region": region(["D2"]),
+        "powers": ["license"], "validity": {"from": "2026-01-01T00:00:00Z", "to": None},
+        "source": "statute", "source_evidence_weight": "institutional",
+    }
+    base.update(kw)
+    return base
+
+
+RULE_REGION = region(["D2.finance"])
+ACTION = {
+    "id": "act:1", "act_type": "token_sale", "target": "retail",
+    "claimed_authority": True,
+    "projections": [
+        {"d": "D2.finance", "u": {"subject_classes": ["natural_persons"],
+                                  "factors_holding": ["territory"]}, "sc": 2},
+    ],
+}
+T = "2026-06-01T00:00:00Z"
+
+
+def policy(**kw):
+    base = {
+        "id": "policy:1", "version": 1,
+        "root_sources": ["statute", "treaty", "court_order", "contract",
+                         "membership", "protocol_governance"],
+        "precedence_rec": [], "proximity_weights": {"territory": 0.5},
+        "max_chain_depth": 16, "dispute_mechanism": "obj:arbiter",
+    }
+    base.update(kw)
+    return base
+
+
+def snapshot(rules, authorities, relationships=None):
+    snap = {"snapshot_id": "snap:1", "as_of": T, "rules": rules,
+            "authorities": authorities, "relationships": relationships or []}
+    return resolver.freeze_snapshot(snap)
+
+
+def rule(rid, issuer, **kw):
+    base = {
+        "id": rid, "issuer": issuer, "version": 1, "layer": 1,
+        "modality": "F", "region": RULE_REGION,
+        "validity": {"from": "2026-01-01T00:00:00Z", "to": None},
+    }
+    base.update(kw)
+    return base
+
+
+class ResolverTests(unittest.TestCase):
+    def test_resolved_single_rule(self):
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, trace = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], ["rule:ua"])
+        self.assertTrue(decision["snapshot"].startswith("sha256:"))
+        self.assertTrue(all("n" in e for e in trace))
+
+    def test_mandatory_l1_beats_voluntary_l2(self):
+        l2 = rule("rule:dao", "auth:dao", layer=2, modality="P",
+                  consent_evidence="ev:1")
+        snap = snapshot([rule("rule:ua", "auth:ua", mandatory=True), l2],
+                        [authority("auth:ua"), authority("auth:dao", source="protocol_governance")])
+        decision, trace = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], ["rule:ua"])
+        self.assertTrue(any(e["step"] == "mandatory_over_voluntary" for e in trace))
+
+    def test_proximity_decides_between_jurisdictions(self):
+        # P (UA) vs F (X): an incompatible pair settled by proximity (step 4).
+        other = rule("rule:x", "auth:x", modality="F",
+                     region=region(["D2.finance"]), connecting_factors=["effects"])
+        snap = snapshot([rule("rule:ua", "auth:ua", modality="P",
+                              connecting_factors=["territory"]), other],
+                        [authority("auth:ua"), authority("auth:x")])
+        decision, trace = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], ["rule:ua"])
+        self.assertTrue(any(e["step"] == "proximity" for e in trace))
+
+    def test_compatible_rules_both_apply(self):
+        # Two permissions from different jurisdictions are not a conflict.
+        other = rule("rule:x", "auth:x", modality="P", region=region(["D2.finance"]))
+        snap = snapshot([rule("rule:ua", "auth:ua", modality="P"), other],
+                        [authority("auth:ua"), authority("auth:x")])
+        decision, _ = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(sorted(decision["applicable"]), ["rule:ua", "rule:x"])
+
+    def test_open_when_nothing_decides(self):
+        a = rule("rule:a", "auth:a", modality="P")
+        b = rule("rule:b", "auth:b", modality="F")
+        snap = snapshot([a, b], [authority("auth:a"), authority("auth:b")])
+        # Same proximity (both rules sit over the same factors): weights cancel out.
+        pol = policy(proximity_weights={})
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "unresolved_conflict")
+        self.assertEqual(decision["route"], "obj:arbiter")
+
+    def test_time_prefers_later_version(self):
+        v1 = rule("rule:v1", "auth:ua", version=1, modality="P")
+        v2 = rule("rule:v2", "auth:ua", version=2, modality="F")
+        snap = snapshot([v1, v2], [authority("auth:ua")])
+        decision, trace = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertEqual(decision["applicable"], ["rule:v2"])
+        self.assertTrue(any(e["step"] == "time" for e in trace))
+
+    def test_cyclic_precedence(self):
+        pol = policy(precedence_rec=[{"over": "A", "under": "B"},
+                                     {"over": "B", "under": "A"}])
+        snap = snapshot([], [])
+        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "cyclic_precedence")
+
+    def test_no_admissible_basis_sd4(self):
+        # Issuer chain exists but evidence is insufficient: rule excluded at step 0.
+        weak = authority("auth:weak", source_evidence_weight="public_party_statement")
+        snap = snapshot([rule("rule:w", "auth:weak")], [weak])
+        decision, _ = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "no_admissible_basis")
+
+    def test_d0_grant_required(self):
+        d0auth = authority("auth:d0", region=region(["D0.privacy"]))
+        snap = snapshot([rule("rule:p", "auth:d0", region=region(["D0.privacy"]))],
+                        [d0auth])
+        decision, _ = resolver.resolve(ACTION, T, snap, policy())
+        self.assertEqual(decision["result"], "Open")
+        self.assertEqual(decision["reason"], "no_admissible_basis")
+
+    def test_determinism_byte_identical_sigma(self):
+        rules = [rule("rule:ua", "auth:ua"),
+                 rule("rule:x", "auth:x", modality="P", region=region(["D2.finance"]))]
+        authorities = [authority("auth:ua"), authority("auth:x")]
+        pol = policy(proximity_weights={})
+
+        def run():
+            snap = snapshot(list(rules), list(authorities))
+            decision, trace = resolver.resolve(ACTION, T, snap, pol)
+            return resolver.canonical_bytes({"decision": decision, "sigma": trace})
+
+        self.assertEqual(run(), run())
+
+    def test_scope_escalation_invalidates_child(self):
+        # Child claims the whole of D2 while the parent holds only D2.finance.
+        parent = authority("auth:p", region=region(["D2.finance"]))
+        child = authority("auth:c", parent="auth:p", region=region(["D2"]),
+                          delegation_evidence_weight="institutional",
+                          validity={"from": "2026-01-01T00:00:00Z", "to": None})
+        ok, reason = resolver.valid_authority(child, [parent, child], policy())
+        self.assertFalse(ok)
+        self.assertEqual(reason, "scope_escalation")
+
+    def test_legitimate_narrowing_is_valid(self):
+        # A child may hold a strictly narrower region than its parent.
+        parent = authority("auth:p")
+        child = authority("auth:c", parent="auth:p", region=region(["D2.finance"]),
+                          delegation_evidence_weight="institutional",
+                          validity={"from": "2026-01-01T00:00:00Z", "to": None})
+        ok, reason = resolver.valid_authority(child, [parent, child], policy())
+        self.assertTrue(ok, reason)
+
+
+if __name__ == "__main__":
+    unittest.main()

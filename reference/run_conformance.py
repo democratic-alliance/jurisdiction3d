@@ -14,7 +14,7 @@ import argparse
 import json
 import sys
 
-from jurisdiction3d import applicability, authority, cascade, domains, scenario
+from jurisdiction3d import applicability, authority, cascade, domains, scenario, schema
 
 OPS = {
     "domain_contains": lambda inp: {"value": domains.contains_D(inp["outer"], inp["inner"])},
@@ -64,6 +64,21 @@ def main(argv=None):
 
     with open(args.fixtures, "r", encoding="utf-8") as f:
         fixture = json.load(f)
+
+    fixture_schema_path = args.fixtures.replace(".json", ".schema.json")
+    try:
+        with open(fixture_schema_path, "r", encoding="utf-8") as f:
+            fixture_schema = json.load(f)
+    except OSError:
+        fixture_schema = None
+    if fixture_schema is not None:
+        violations = schema.validate(fixture, fixture_schema)
+        if violations:
+            for v in violations:
+                print("fixture schema violation  %s" % v)
+            return 1
+        if not args.quiet:
+            print("fixture schema ok")
 
     passed, failed = 0, 0
     for vector in fixture["vectors"]:

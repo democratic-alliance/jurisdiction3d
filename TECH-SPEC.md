@@ -890,8 +890,8 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 |---|---|---|
 | T-1 | Complete standalone JSON Schemas for all record types | Complete in `schemas/jurisdiction3d.schema.json` |
 | T-2 | Machine-readable fixtures for TV-01…TV-30 and TV-40 | Complete in `test-vectors/conformance.json` |
-| T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) | Open |
-| T-4 | Reference implementation of §6 with Σ output and snapshot hashing | Open |
+| T-3 | Reference implementation of §3 and §5 (containment, `Valid`, `Competent`) | Complete in `reference/` |
+| T-4 | Reference implementation of §6 with Σ output and snapshot hashing | Partial in `reference/` (cascade, composition, snapshot hashing; §7 envelope format pending) |
 | T-5 | Define at least one concrete proof suite for P1–P3 | Open |
 | T-6 | Corpus test for OI-1 (`S`/`Sc` orthogonality) | Open |
 
