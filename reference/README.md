@@ -1,0 +1,37 @@
+# DIA. Jurisdiction3D Reference Implementation
+
+Python reference implementation of the algorithms in [TECH-SPEC.md](../TECH-SPEC.md):
+region operations (§3), validation predicates (§5), and conflict resolution with
+trace output (§6–§7). It corresponds to implementation tasks T-3 and T-4.
+
+Standard library only; Python 3.9+.
+
+## Conformance runner
+
+Run the machine-readable fixtures from
+[`test-vectors/conformance.json`](../test-vectors/conformance.json):
+
+```bash
+python3 run_conformance.py ../test-vectors/conformance.json
+```
+
+Exit code 0 means every vector passed. Add `--quiet` to suppress per-vector output.
+
+## Layout
+
+| Module | Spec section | Contents |
+|---|---|---|
+| `jurisdiction3d/domains.py` | §3.1.1–3.1.2 | Domain containment (`⊑`), intersection, antichain normalisation |
+| `jurisdiction3d/applicability.py` | §3.1.3 | Factor conditions: membership, containment, intersection, satisfiability |
+| `jurisdiction3d/authority.py` | §5.2 | Delegation chain validity `Valid`, D0 root grants, evidence weights, fail-closed `Unknown` |
+| `jurisdiction3d/cascade.py` | §6 | `resolve_pair` (the cascade), `resolve` (multi-projection composition), trace `Σ` |
+| `jurisdiction3d/scenario.py` | §11.3 | TV-40 reference scenario evaluator |
+
+## Scope
+
+The conformance fixtures use abstracted harness inputs (pre-evaluated containment
+and subset flags). The library implements the semantics behind those flags as the
+spec defines them; where the specification leaves a behaviour open (see §12 open
+issues, e.g. OI-6 pair ordering, SD-4 result semantics), the harness choice is
+documented in the code and marked `HARNESS:`. Fixture inputs are not themselves
+published protocol records.
