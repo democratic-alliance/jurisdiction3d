@@ -851,4 +851,4 @@ Therefore:
 > **Challenge must remain possible.**  
 > **And no delegated authority may silently become root.**
 
-**DIA International v0.1.1**
+**DIA International**
