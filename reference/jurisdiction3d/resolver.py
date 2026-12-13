@@ -315,9 +315,10 @@ def resolve(action, t, snapshot, policy):
              "outcome": "open", "reason": "phi0_unavailable"})
         return finish(result)
 
-    # SD-2 (§13.2): resolution MUST NOT run on unattested projections. The
-    # forum policy opts in per action class (HARNESS: default permissive).
-    if policy.get("attestation_required") is True:
+    # SD-2 (§13.2, adopted): resolution MUST NOT run on unattested
+    # projections. The forum policy MAY relax this per action class
+    # (attestation_required: false).
+    if policy.get("attestation_required") is not False:
         att = action.get("attestation")
         attested = (
             isinstance(att, dict)

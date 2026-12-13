@@ -4,10 +4,11 @@ The conformance fixtures evaluate the cascade on abstracted inputs where
 containment, proximity and validity relations are pre-computed fields; the
 ladder below implements the decision rule each field stands for.
 
-HARNESS choices, pending normative clarification (§12):
+HARNESS choices (fixture mechanics, not spec semantics):
 * expected outcomes are matched as subsets of the computed result (a vector
   states only the outcome it names);
-* conflict pairs are processed in canonical ``(min id, max id)`` order (OI-6).
+* conflict pairs are processed in canonical ``(min id, max id)`` order (§6.6
+  property 8); OI-6 cycle detection was adopted on 2026-12-14 (§13.2).
 """
 
 import json

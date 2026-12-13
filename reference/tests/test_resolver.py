@@ -29,6 +29,12 @@ RULE_REGION = region(["D2.finance"])
 ACTION = {
     "id": "act:1", "act_type": "token_sale", "target": "retail",
     "claimed_authority": True,
+    # SD-2 (adopted): resolutions run only on attested projections.
+    "attestation": {
+        "attested_by": "sub:officer-1",
+        "classifier_hash": "sha256:clf",
+        "projections_hash": "sha256:proj",
+    },
     "projections": [
         {"d": "D2.finance", "u": {"subject_classes": ["natural_persons"],
                                   "factors_holding": ["territory"]}, "sc": 2},
@@ -322,26 +328,33 @@ class ResolverTests(unittest.TestCase):
                             for e in trace))
 
     def test_missing_attestation_open(self):
-        # SD-2 (§13.2): resolution MUST NOT run on unattested projections.
-        pol = policy(attestation_required=True)
+        # SD-2 (adopted): unattested projections never reach resolution; the
+        # default is required, a forum policy may relax it per action class.
+        pol = policy()
         snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
-        decision, _ = resolver.resolve(ACTION, T, snap, pol)
+        unattested = {k: v for k, v in ACTION.items() if k != "attestation"}
+        decision, _ = resolver.resolve(unattested, T, snap, pol)
         self.assertEqual(decision["result"], "Open")
         self.assertEqual(decision["reason"], "missing_attestation")
         types = {f["type"] for f in decision["sigma"]["findings"]}
         self.assertIn("missing_attestation", types)
 
-    def test_attested_projections_resolve(self):
-        # SD-2 (§13.2): a complete attestation record lets resolution run.
-        pol = policy(attestation_required=True)
+    def test_policy_may_relax_attestation(self):
+        # SD-2 (adopted): the forum policy MAY relax per action class.
+        pol = policy(attestation_required=False)
         snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
-        action = dict(ACTION, attestation={
-            "attested_by": "sub:officer-1",
-            "classifier_hash": "sha256:clf",
-            "projections_hash": "sha256:proj",
-        })
-        decision, trace = resolver.resolve(action, T, snap, pol)
+        unattested = {k: v for k, v in ACTION.items() if k != "attestation"}
+        decision, _ = resolver.resolve(unattested, T, snap, pol)
         self.assertEqual(decision["result"], "Resolved")
+
+    def test_attested_projections_resolve(self):
+        # SD-2 (adopted): a complete attestation record lets resolution run.
+        pol = policy()
+        snap = snapshot([rule("rule:ua", "auth:ua")], [authority("auth:ua")])
+        decision, trace = resolver.resolve(ACTION, T, snap, pol)
+        self.assertEqual(decision["result"], "Resolved")
+        self.assertTrue(any(e["step"] == "attestation_check" and
+                            e["outcome"] == "admitted" for e in trace))
         self.assertTrue(any(e["step"] == "attestation_check" and
                             e["outcome"] == "admitted" for e in trace))
 

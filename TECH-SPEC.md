@@ -2,11 +2,11 @@
 
 # DIA. Technical Specification
 
-**Version:** 0.3.1-draft    
+**Version:** 0.3.2-draft    
 **Organization:** [Democratic Alliance](https://github.com/democratic-alliance)       
 **Infrastructure:** Democratic International Architecture (DIA)         
 **Based on:** *Jurisdiction3D - Formal Model* v0.2, [DIA Stack](DIA.md), [Regulator Object](regulator.md), [DIA International Manifesto](README.md).            
-**Status:** Draft for review. Not normative until approved.      
+**Status:** Draft for review. Not normative until approved. Spec decisions SD-1…SD-5 and open issues OI-3, OI-6, OI-8 were adopted on 2026-12-14 (§13); the P1 directions of §13.5 are adopted for the schema 1.0 work.      
 
 > **L0 defines the subject.
 > Jurisdiction constrains the action.
@@ -29,7 +29,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 
 ### 0.3 Spec decisions
 
-Places where this specification goes beyond the v0.2 formal model are marked **[SD-n]** and collected in §12. They need explicit approval before the spec is treated as normative.
+Places where this specification goes beyond the v0.2 formal model are marked **[SD-n]** and collected in §12. SD-1…SD-5 were adopted on 2026-12-14 (§13.2); their wording is normative for this draft. Before adoption, a marked place had to be treated as proposed.
 
 ### 0.4 Architectural invariants this spec must preserve
 
@@ -878,11 +878,11 @@ item stands between "proposed" and "adopted".
 
 | ID | Proposal | Blocking impact | Status |
 |---|---|---|---|
-| SD-1 | Root Authorities with D0 competence require `d0_grant` | P0: authority validation semantics | Proposed — implemented in `reference/` (§13.2); pending adoption |
-| SD-2 | Action projections are classifier output recorded as Evidence and attested by a human/Authority | P0: action applicability and accountability | Proposed as amended (§13.2) — implemented (TV-35, TV-36); pending adoption |
-| SD-3 | Rule conditions use a sandboxed deterministic expression language | P0: deterministic resolution | Proposed in two stages (§13.2) — stage 1 implemented (TV-33); stage 2 language unselected |
-| SD-4 | No admissible basis after step-0 exclusions yields `Open(no_admissible_basis)` for claimed-authority actions | P0: resolver result semantics | Proposed as amended (§13.2) — implemented (TV-34, TV-40); pending adoption |
-| SD-5 | `Unknown` containment is treated as not contained | P0: fail-closed delegation semantics | Proposed — implemented in `reference/` (§13.2); pending adoption |
+| SD-1 | Root Authorities with D0 competence require `d0_grant` | P0: authority validation semantics | **Adopted** 2026-12-14 (§13.2) — implemented in `reference/` |
+| SD-2 | Action projections are classifier output recorded as Evidence and attested by a human/Authority | P0: action applicability and accountability | **Adopted** 2026-12-14 as amended (§13.2) — implemented (TV-35, TV-36) |
+| SD-3 | Rule conditions use a sandboxed deterministic expression language | P0: deterministic resolution | **Adopted** 2026-12-14 in two stages (§13.2) — stage 1 implemented (TV-33); stage 2 language unselected |
+| SD-4 | No admissible basis after step-0 exclusions yields `Open(no_admissible_basis)` for claimed-authority actions | P0: resolver result semantics | **Adopted** 2026-12-14 as amended (§13.2) — implemented (TV-34, TV-40) |
+| SD-5 | `Unknown` containment is treated as not contained | P0: fail-closed delegation semantics | **Adopted** 2026-12-14 (§13.2) — implemented in `reference/` |
 
 ### 12.2 Open issues ranked by blocking impact
 
@@ -890,13 +890,13 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 
 | Priority | ID | Open issue | Why it blocks | Required resolution | Status |
 |---|---|---|---|---|---|
-| P0 | OI-6 | Pairwise cascade transitivity and order dependence | Canonical pair order gives repeatability but can make outcomes depend on identifier order when pairwise preferences cycle | Prove confluence, restrict admissible policies, or return `Open` on cycles in the induced rule-preference graph | Analysis §13.2 — cycle detection implemented (TV-31, TV-32); pending adoption |
-| P0 | OI-8 | Formal meaning and authority of Φ0 | Step 1 can exclude rules based on an undefined protected-core predicate | Define a typed Φ0 interface, evidence requirements, and fail-closed behavior; retain policy ownership outside the protocol | Analysis §13.2 — `Phi0Record` implemented (TV-37, TV-38); pending adoption |
-| P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | Governance process specified in §13.6 — implemented (TV-39, TV-41, TV-42); pending adoption |
-| P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | Analysis §13.5 — keep both axes; closes via T-6 |
-| P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | Analysis §13.5 — `TaxonomyMapping` record proposed |
-| P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | Analysis §13.5 — forum-level `recognition_rules` proposed |
-| P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | Analysis §13.5 — L3 as Relationship kind proposed |
+| P0 | OI-6 | Pairwise cascade transitivity and order dependence | Canonical pair order gives repeatability but can make outcomes depend on identifier order when pairwise preferences cycle | Prove confluence, restrict admissible policies, or return `Open` on cycles in the induced rule-preference graph | **Adopted** 2026-12-14 (§13.2) — cycle detection implemented (TV-31, TV-32) |
+| P0 | OI-8 | Formal meaning and authority of Φ0 | Step 1 can exclude rules based on an undefined protected-core predicate | Define a typed Φ0 interface, evidence requirements, and fail-closed behavior; retain policy ownership outside the protocol | **Adopted** 2026-12-14 (§13.2) — `Phi0Record` implemented (TV-37, TV-38) |
+| P0 | OI-3 | Governance and publication of precedence, proximity weights, and Φ0 | Resolver output depends on these policy inputs | Specify signed/versioned policy format, authorship, approval, change history, and policy validity rules | **Adopted** 2026-12-14 (§13.2, §13.6) — governance process implemented (TV-39, TV-41, TV-42) |
+| P1 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | A negative result may force a core Region migration | Complete corpus study and publish decision before schema 1.0 freeze; preserve distinct axes until evidence supports a change | **Direction adopted** 2026-12-14 (§13.5) — keep both axes; closes via T-6 |
+| P1 | OI-2 | Domain taxonomy stewardship and cross-version mapping | Implementations need interoperable domain identifiers and mappings | Name a governance process, publication format, compatibility policy, and mapping authority | **Direction adopted** 2026-12-14 (§13.5) — `TaxonomyMapping` record lands before schema 1.0 |
+| P1 | OI-4 | Recognition procedure for an Authority | `status` is recorded, but forum-specific acceptance can affect admissibility and flags | Define forum policy inputs and evidence/appeal procedure; do not hard-code a universal recognition decision | **Direction adopted** 2026-12-14 (§13.5) — forum-level `recognition_rules` lands before schema 1.0 |
+| P1 | OI-5 | Whether L3 is a normative layer or a Relationship type | Affects `layer`, consent requirements, and precedence behavior | Choose one canonical model and document mapping for existing records before v1.0 | **Direction adopted** 2026-12-14 (§13.5) — L3 as Relationship kind; mapping lands before v1.0 |
 | P2 | OI-7 | Time as a fourth competence axis for retrospective cases | Current validity intervals handle time, but not time-indexed Region geometry | Keep `V` intervals for this version; collect retrospective cases and revisit for a later version | Open |
 
 ### 12.3 Implementation tasks
@@ -914,10 +914,12 @@ P0 blocks a coherent normative resolver or its conformance result. P1 blocks fre
 
 ## 13. Governance notes — adoption analysis for SD-n and OI-n
 
-> **Status.** Analysis for adoption, based on this draft (v0.3.1-draft). This
-> section records the reasoning; only an explicit adoption decision by the
-> maintainers turns a proposal here into normative text in this specification,
-> the JSON Schema, and the conformance vectors together (§12.3 preamble).
+> **Status.** Analysis for adoption, based on this draft. This section records
+> the reasoning; the maintainers **adopted every decision in §13.1–13.2 and the
+> P1 directions in §13.5 on 2026-12-14**. The wording in each *Adopted wording*
+> block is therefore normative for this draft; the `reference/` implementation
+> and the conformance vectors carry it. A future change to an adopted decision
+> follows the §13.6 change procedure.
 
 The reference implementation in [`reference/`](reference/README.md) already
 makes a harness choice for every item below, marked `HARNESS:` in the code.
@@ -926,7 +928,7 @@ requires a matching change to the implementation and its vectors.
 
 ### 13.1 Summary and recommended adoption order
 
-| ID | Subject | Blocking impact | Proposed outcome |
+| ID | Subject | Blocking impact | Adopted outcome |
 |---|---|---|---|
 | SD-5 | `Unknown` containment is not contained | P0 | **Adopt as proposed** |
 | SD-1 | D0 competence requires an explicit `d0_grant` | P0 | **Adopt as proposed** |
@@ -957,7 +959,7 @@ cost is availability — unmapped taxonomy versions or opaque records produce
 `Unknown` MUST be logged as a finding (implemented), and the remedy for the
 common cause is cross-version mapping under OI-2.
 
-**Proposed adoption wording.** *Adopted. A containment check that cannot be
+**Adopted wording.** *Adopted. A containment check that cannot be
 completed returns `Unknown`; `Unknown` is treated as not contained by `Valid`,
 `Competent`, and `applies`, and MUST be recorded in Σ as a finding.*
 
@@ -973,7 +975,7 @@ depend on it; withdrawing it would break TV-10. The residual open point is not
 whether the grant is required but who may issue one; that belongs to taxonomy
 stewardship (OI-2) and does not block this decision.
 
-**Proposed adoption wording.** *Adopted. `root_ok(α)` requires
+**Adopted wording.** *Adopted. `root_ok(α)` requires
 `D0 ∩ R(α).D = ∅ ∨ α.d0_grant ≠ null`. The issuance procedure for `d0_grant`
 is governed by the D0 taxonomy stewardship process (OI-2).*
 
@@ -988,7 +990,7 @@ One case is left undefined: an action performed under **no claimed authority at
 all**. Today that yields an empty `Resolved`, which is too quiet for the same
 reason SD-4 exists.
 
-**Proposed adoption wording.** *Adopted, with the following amendment: if a
+**Adopted wording.** *Adopted, with the following amendment: if a
 projection's applicable set is empty because step-0 exclusions occurred and the
 action was performed under a claimed authority, the projection is
 `Open(no_admissible_basis)`. If no authority is claimed and no rule applies,
@@ -1007,7 +1009,7 @@ machinery already exists in §0.5: immutable monotonically versioned records,
 canonical JSON (RFC 8785), SHA-256 content hashes, and the Σ anchoring hook
 (§7.2). No new concepts are needed.
 
-**Proposed adoption wording.** *Adopted. ForumPolicy, `precedence_rec`,
+**Adopted wording.** *Adopted. ForumPolicy, `precedence_rec`,
 `proximity_weights`, and Φ0 records are published under the §0.5 record rules:
 monotonically versioned, immutable, canonically hashed, and signed by their
 forum. A resolver MUST record the policy id and version in every Σ. Publication
@@ -1026,7 +1028,7 @@ exclude rules by a predicate nobody has defined, i.e. political power without a
 procedure. The fix follows the pattern already adopted for D0 (SD-1): the model
 *applies* a supplied definition and never defines one.
 
-**Proposed adoption wording.** *Adopted as amended. Φ0 is supplied as a typed,
+**Adopted wording.** *Adopted as amended. Φ0 is supplied as a typed,
 signed, versioned `Phi0Record { id, version, body_ref, issuing_body, evidence,
 validity, review_route }` issued by a recognised body. The resolver applies the
 predicate; it never interprets the protected core. If no usable `Phi0Record`
@@ -1046,7 +1048,7 @@ already implies a practical rule: a classifier version hash must be part of the
 Evidence so that a disputed projection can be re-examined. The missing piece is
 the fail-closed consequence.
 
-**Proposed adoption wording.** *Adopted as amended. The projection set used in
+**Adopted wording.** *Adopted as amended. The projection set used in
 resolution MUST be attested by an Evidence record that names the classifier
 implementation hash, the attesting human or Authority, and the hash of the
 projection set. Resolution MUST NOT run on unattested projections: the
@@ -1070,7 +1072,7 @@ resolution" needs:
 | Typing and validation | yes | no |
 | Sandbox analysis | published | partial |
 
-**Proposed adoption wording.** *Adopted in two stages. Stage 1 (now): the only
+**Adopted wording.** *Adopted in two stages. Stage 1 (now): the only
 normative condition language is the §3.1.3 factor-condition grammar;
 `condition.expr` MUST NOT be relied upon and resolvers that encounter it return
 `Open(reason = "unsupported_condition_language")`. Stage 2 (separate decision):
@@ -1098,7 +1100,7 @@ resolutions named in §12.2:
 3. *Detect cycles in the induced preference graph → `Open`* — deterministic,
    conservative, and consistent with "Open is a first-class result".
 
-**Proposed adoption wording.** *Adopted as amended. Conflict pairs are
+**Adopted wording.** *Adopted as amended. Conflict pairs are
 processed in canonical order. Additionally, before returning `Resolved`, the
 resolver MUST check the preference relation induced over the surviving rules by
 cascade steps 2–7. If that relation contains a cycle, the projection result is
@@ -1140,7 +1142,7 @@ block freezing the core data model for an interoperable production profile
 record shapes that 1.0 would freeze, which is why they must be decided before
 that freeze, not after.
 
-| ID | Open issue | Proposed outcome |
+| ID | Open issue | Adopted outcome |
 |---|---|---|
 | OI-1 | Whether applicability `S` and scale `Sc` are orthogonal | **Adopt**: keep both axes; close via corpus test T-6 |
 | OI-2 | Domain taxonomy stewardship and cross-version mapping | **Adopt**: named steward, published mappings, additive compatibility |
@@ -1178,7 +1180,7 @@ plain set inclusion — cheap to carry, cheap to remove later if evidence ever
 supports it. The cost of removing it now is a migration of every published
 Region record if the corpus later shows independent scale variation.
 
-**Proposed adoption wording.** *Adopted. `S` and `Sc` are orthogonal axes of
+**Adopted wording.** *Adopted. `S` and `Sc` are orthogonal axes of
 𝒥; scale is never derived from `D` or `S`. The `Region` shape is frozen with
 both axes for schema 1.0. OI-1 closes when the corpus test (T-6) publishes a
 corpus in which rules vary `Sc` independently of `D` and `S`; if no such corpus
@@ -1200,7 +1202,7 @@ steward and a published mapping format, that "someone" does not exist. The
 issue also hosts the `d0_grant` issuance procedure that SD-1 defers to it: the
 steward of the `D0` branch is the natural issuer of D0 grants.
 
-**Proposed adoption wording.** *Adopted. (a) Stewardship: a published
+**Adopted wording.** *Adopted. (a) Stewardship: a published
 governance process names a mapping authority per taxonomy and a compatibility
 policy; taxonomy records are signed and hashed under the §0.5 record rules.
 (b) Mapping: a versioned `TaxonomyMapping` record
@@ -1228,7 +1230,7 @@ makes `status` decorative: the flag would be written and then read by nobody.
 The resolution is to give forums a defined place to express their acceptance
 rules while the protocol itself records and flags, never decides.
 
-**Proposed adoption wording.** *Adopted. An Authority's `status` claim MUST
+**Adopted wording.** *Adopted. An Authority's `status` claim MUST
 reference status evidence (`status_evidence`, §4.7 shape). ForumPolicy gains a
 `recognition_rules` parameter: which statuses are admissible for which layers
 and powers, the required evidence weights, and the appeal route. Absent
@@ -1255,7 +1257,7 @@ and the collision clause (step 7). Demoting L3 to a Relationship kind loses
 nothing the cascade uses, and gains expressibility for norms whose only source
 of bindingness is the relationship itself.
 
-**Proposed adoption wording.** *Adopted as amended. L3 is a Relationship
+**Adopted wording.** *Adopted as amended. L3 is a Relationship
 kind (`kind: "religious_ethical"` and siblings), not a normative layer. λ
 shrinks to `{1, 2, 4, 5}`; the value 3 is reserved and MUST NOT be assigned to
 new rules. Rules of ethical or religious character are issued by authorities

@@ -42,7 +42,8 @@ python3 run_conformance.py ../test-vectors/regulatory-markets.json
 
 The conformance fixtures use abstracted harness inputs (pre-evaluated containment
 and subset flags). The library implements the semantics behind those flags as the
-spec defines them; where the specification leaves a behaviour open (see §12 open
-issues, e.g. OI-6 pair ordering, SD-4 result semantics), the harness choice is
-documented in the code and marked `HARNESS:`. Fixture inputs are not themselves
-published protocol records.
+spec defines them. Spec decisions SD-1…SD-5 and OI-3, OI-6, OI-8 were adopted on
+2026-12-14 (TECH-SPEC §13); their behaviour is normative for this draft. The
+remaining `HARNESS:` notes in the code mark choices where the specification is
+still open (e.g. P1 record shapes, OI-2 mappings, TV-40 projection naming).
+Fixture inputs are not themselves published protocol records.

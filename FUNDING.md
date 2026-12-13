@@ -5,7 +5,7 @@
 
 **Proposal draft v0.1** · [Democratic Alliance](https://github.com/democratic-alliance) · built on the [Democratic International Architecture (DIA)](DIA.md).         
 **Format:** NGI-style transatlantic proposal (modelled on the NGI Sargasso call structure; see the status note below).       
-**Companion document:** *[Jurisdiction3D Technical Specification v0.3.1-draft](TECH-SPEC.md)*.      
+**Companion document:** *[Jurisdiction3D Technical Specification v0.3.2-draft](TECH-SPEC.md)*.      
 
 > **Status note (read first).** NGI Sargasso's fifth open call closed on 25 November 2024, and the programme announced that it would launch no further calls. This text is therefore written as a **funder-agnostic, NGI-style proposal**. Sections can be reused for a successor NGI, Horizon Europe, or other EU–US/Canada cooperation call once its template and criteria are known. Items in `[BRACKETS]` are placeholders that only the applicant can fill. Nothing in this draft should be submitted before the target call's actual form, limits and eligibility rules have been checked.
 
